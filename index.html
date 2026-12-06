@@ -599,6 +599,13 @@
   .c-rose { color: #ab4e52; }
   .c-petal { color: #f3b4b0; }
   .c-mint { color: #7fd1a6; }
+  .c-gold { color: #ffd27a; text-shadow: 0 0 6px rgba(255,200,90,.6); }
+  .c-sky { color: #dfe6ff; text-shadow: 0 0 6px rgba(190,205,255,.6); }
+  .c-leaf { color: #7fd6a2; text-shadow: 0 0 4px rgba(60,160,110,.5); }
+  /* tinte dell'atmosfera: calda col sole, notturna con la luna */
+  #moodSun, #moodMoon { position: fixed; inset: 0; pointer-events: none; transition: opacity .2s; }
+  #moodSun { background: radial-gradient(circle at 78% 18%, rgba(255,214,120,.55), rgba(255,170,90,.18) 45%, rgba(255,170,90,0) 75%); mix-blend-mode: screen; opacity: var(--sun, 0); }
+  #moodMoon { background: linear-gradient(180deg, rgba(18,16,48,.62), rgba(30,22,60,.35) 60%, rgba(13,10,11,.2)); mix-blend-mode: multiply; opacity: var(--moon, 0); }
 
   #synth { position: absolute; left: 50%; bottom: 14px; translate: -50% 0; z-index: 1; user-select: none; -webkit-user-select: none; }
   #synth .stage { position: relative; touch-action: none; cursor: grab; }
@@ -634,7 +641,7 @@
   };
 
   // crea un gruppo di <pre>, uno per colore
-  const COLORS = ['ink', 'dim', 'white', 'rose', 'petal', 'mint'];
+  const COLORS = ['ink', 'dim', 'white', 'rose', 'petal', 'mint', 'gold', 'sky', 'leaf'];
   const makeLayers = parent => {
     const L = {};
     COLORS.forEach(c => { const p = document.createElement('pre'); p.className = 'ascii-layer c-' + c; p.setAttribute('aria-hidden', 'true'); parent.appendChild(p); L[c] = p; });
@@ -703,7 +710,7 @@
     o.frequency.value = f; o2.frequency.value = f * 1.004;
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.5, t + .01); g.gain.setTargetAtTime(.32, t + .01, .25);
     o.connect(g); o2.connect(g); g.connect(filter); o.start(); o2.start();
-    voices[n] = { o, o2, g }; pressed.add(n); dirty = true;
+    voices[n] = { o, o2, g }; pressed.add(n); dirty = true; chordCheck(); growPlant(n);
     if (synthBox && !reduce) {
       const u = (n - BASE) / Math.max(1, COUNT - 1);
       const sx0 = synthBox.x0 + (synthBox.x1 - synthBox.x0) * (.2 + .7 * u);
@@ -713,7 +720,7 @@
   const noteOff = n => {
     const v = voices[n]; if (!v) return; const t = ac.currentTime;
     v.g.gain.cancelScheduledValues(t); v.g.gain.setTargetAtTime(0, t, .12);
-    v.o.stop(t + .8); v.o2.stop(t + .8); delete voices[n]; pressed.delete(n); dirty = true;
+    v.o.stop(t + .8); v.o2.stop(t + .8); delete voices[n]; pressed.delete(n); dirty = true; chordCheck();
   };
 
   // =====================================================================
@@ -722,6 +729,8 @@
   const bgWrap = document.createElement('div'); bgWrap.id = 'bgAscii';
   document.body.prepend(bgWrap);
   const light = document.createElement('div'); light.id = 'bgLight'; document.body.prepend(light);
+  const moodMoon = document.createElement('div'); moodMoon.id = 'moodMoon'; bgWrap.before(moodMoon);
+  const moodSun = document.createElement('div'); moodSun.id = 'moodSun'; bgWrap.before(moodSun);
   const BG = makeLayers(bgWrap);
   let bgCols, bgRows, bgChars, bgColor, bgFs, bgCw, dither;
   const bgSize = () => {
@@ -735,6 +744,42 @@
   bgSize(); addEventListener('resize', () => { bgSize(); fitSynth(); });
   let mx = .5; addEventListener('pointermove', e => mx = e.clientX / innerWidth);
   const sparks = []; let synthBox = null;
+
+  // ---------- eventi: accordi, piantine, uccelli, comete ----------
+  const mood = { sun: 0, moon: 0, sunT: 0, moonT: 0, chord: '', chordLife: 0 };
+  const CHORD_NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+  function chordCheck() {
+    const pcs = [...new Set([...pressed].map(n => n % 12))];
+    if (pcs.length < 3) { mood.sunT = 0; mood.moonT = 0; return; }
+    for (const r of pcs) {
+      const has = i => pcs.includes((r + i) % 12);
+      if (has(4) && has(7)) { mood.sunT = 1; mood.moonT = 0; mood.chord = CHORD_NAMES[r] + ' major'; mood.chordLife = 1; return; }
+      if (has(3) && has(7)) { mood.moonT = 1; mood.sunT = 0; mood.chord = CHORD_NAMES[r] + ' minor'; mood.chordLife = 1; return; }
+    }
+  }
+  const plants = [];
+  const growPlant = n => {
+    if (!plants.length) return;
+    const u = Math.min(1, Math.max(0, (n - 48) / 24));             // grave a sinistra, acuto a destra
+    let best = 0, bd = 1e9;
+    plants.forEach((p, i) => { const d = Math.abs(p.u - u) + Math.random() * .08; if (d < bd) { bd = d; best = i; } });
+    plants[best].g = Math.min(1, plants[best].g + .2);
+  };
+  const flyers = [];                                               // uccelli e comete
+  let nextEvent = performance.now() + 9000;
+  const spawnEvent = () => {
+    const C = bgCols, R = bgRows;
+    if (Math.random() < .6) {
+      const n = 4 + Math.floor(Math.random() * 5), dir = Math.random() < .5 ? 1 : -1, y = R * (.08 + Math.random() * .22);
+      const birds = [];
+      for (let i = 0; i < n; i++) { const k = Math.ceil(i / 2) * (i % 2 ? 1 : -1); birds.push({ dx: -Math.abs(k) * 3 * dir, dy: k * 1.2, ph: Math.random() * 6 }); }
+      flyers.push({ type: 'birds', x: dir > 0 ? -12 : C + 12, y, vx: dir * (mob ? .35 : .55), birds, t: 0 });
+    } else {
+      const dir = Math.random() < .5 ? -1 : 1;
+      flyers.push({ type: 'comet', x: dir < 0 ? C * (.7 + Math.random() * .3) : C * Math.random() * .3, y: -2, vx: dir * (mob ? .9 : 1.6), vy: mob ? .45 : .55, t: 0 });
+    }
+    nextEvent = performance.now() + 15000 + Math.random() * 20000;
+  };
   const RAMP = ' .,:;-=+*#%@';
   const orbs = [
     { x: .80, y: .20, r: .10, c: 'white', s: .7 },
@@ -771,7 +816,9 @@
       }
     }
     // sfere ombreggiate
+    const astro = Math.max(mood.sun, mood.moon);
     orbs.forEach((o, i) => {
+      if (i === 0 && astro > .15) return;
       const cx = (o.x + Math.sin(t * .3 * o.s + i) * .01) * C, cy = (o.y + Math.cos(t * .4 * o.s + i * 2) * .02) * R;
       const rr = o.r * Math.min(C, R * aspect);
       // ombra
@@ -836,6 +883,113 @@
         }
       });
     }
+    // sole e luna: compaiono con gli accordi e svaniscono piano quando li lasci
+    mood.sun += (mood.sunT - mood.sun) * (mood.sunT > mood.sun ? .12 : mood.moonT ? .2 : .02);
+    mood.moon += (mood.moonT - mood.moon) * (mood.moonT > mood.moon ? .12 : mood.sunT ? .2 : .02);
+    document.body.style.setProperty('--sun', mood.sun.toFixed(3));
+    document.body.style.setProperty('--moon', mood.moon.toFixed(3));
+    const skyX = C * .78, skyY = R * .2, skyR = Math.min(C / aspect, R) * .11;
+    if (mood.sun > .02) {
+      const rr = skyR * (.6 + .4 * mood.sun);
+      // raggi che girano
+      for (let a = 0; a < 16; a++) {
+        const ang = a / 16 * Math.PI * 2 + t * .25, len = rr * (1.5 + .35 * Math.sin(t * 2 + a * 1.3)) * mood.sun;
+        const ch = ['-', '\\', '|', '/'][((Math.round(ang / (Math.PI / 4)) % 4) + 4) % 4];
+        for (let d = rr * 1.15; d < rr + len; d += .7) {
+          const x = Math.round(skyX + Math.cos(ang) * d * aspect), y = Math.round(skyY + Math.sin(ang) * d);
+          const kk = ((y % R + R) % R) * C + ((x % C + C) % C);
+          if (dither[kk] < mood.sun * .9) put(x, y, a % 2 ? '.' : ch, 'gold');
+        }
+      }
+      for (let y = Math.floor(skyY - rr); y <= skyY + rr; y++) for (let x = Math.floor(skyX - rr * aspect); x <= skyX + rr * aspect; x++) {
+        const dx = (x - skyX) / (rr * aspect), dy = (y - skyY) / rr, d2 = dx * dx + dy * dy;
+        if (d2 > 1) continue;
+        const kk = ((y % R + R) % R) * C + ((x % C + C) % C);
+        if (dither[kk] > mood.sun * 1.6) continue;
+        const lit = Math.max(0, .6 - dx * .5 - dy * .6);
+        put(x, y, d2 > .82 ? 'o' : lit > .7 ? '@' : lit > .45 ? '#' : '*', 'gold');
+      }
+    }
+    if (mood.moon > .02) {
+      // stelle
+      for (let i = 0; i < 70; i++) {
+        const sx = Math.floor((dither[i * 97 % dither.length] * 1.7 % 1) * C), sy = Math.floor(dither[i * 53 % dither.length] * R * .55);
+        const tw = Math.sin(t * 3 + i * 2.1) * .5 + .5;
+        if (tw * mood.moon > .35) put(sx, sy, tw > .85 ? '*' : tw > .6 ? '+' : '.', 'sky');
+      }
+      const rr = skyR * (.7 + .3 * mood.moon);
+      for (let y = Math.floor(skyY - rr); y <= skyY + rr; y++) for (let x = Math.floor(skyX - rr * aspect); x <= skyX + rr * aspect; x++) {
+        const dx = (x - skyX) / (rr * aspect), dy = (y - skyY) / rr;
+        const ex = dx - .45, ey = dy + .18;                                    // la parte in ombra della falce
+        if (dx * dx + dy * dy > 1 || ex * ex + ey * ey < .78) continue;
+        const kk = ((y % R + R) % R) * C + ((x % C + C) % C);
+        if (dither[kk] > mood.moon * 1.6) continue;
+        put(x, y, Math.abs(dx * dx + dy * dy - 1) < .22 ? '(' : '@', 'sky');
+      }
+    }
+    // nome dell'accordo sopra il synth
+    if (mood.chordLife > 0 && synthBox) {
+      mood.chordLife -= (mood.sunT || mood.moonT) ? 0 : .012;
+      const label = '~ ' + mood.chord + ' ~', y = synthBox.y0 - 2, x0 = Math.round((synthBox.x0 + synthBox.x1) / 2 - label.length / 2);
+      if (mood.chordLife > .05) for (let i = 0; i < label.length; i++) if (label[i] !== ' ') put(x0 + i, y, label[i], mood.chord.endsWith('major') ? 'gold' : 'sky');
+    }
+    // uccelli e comete
+    if (!reduce && performance.now() > nextEvent) spawnEvent();
+    for (let i = flyers.length - 1; i >= 0; i--) {
+      const f = flyers[i]; f.t++;
+      if (f.type === 'birds') {
+        f.x += f.vx;
+        f.birds.forEach(b => {
+          const x = Math.round(f.x + b.dx), y = Math.round(f.y + b.dy + Math.sin(f.t * .08 + b.ph) * .6);
+          const flap = Math.floor((f.t * .25 + b.ph)) % 2;
+          if (flap) { put(x - 1, y, '\\', 'ink'); put(x, y, '/', 'ink'); }
+          else { put(x - 1, y, '-', 'ink'); put(x, y, 'v', 'ink'); put(x + 1, y, '-', 'ink'); }
+        });
+        if (f.x < -30 || f.x > C + 30) flyers.splice(i, 1);
+      } else {
+        f.x += f.vx; f.y += f.vy;
+        const hx = Math.round(f.x), hy = Math.round(f.y);
+        put(hx, hy, '@', 'white');
+        for (let k = 1; k < 26; k++) {
+          const tx = Math.round(f.x - f.vx / 1.6 * k * 1.1), ty = Math.round(f.y - f.vy / 1.6 * k * .55 * 1.1);
+          if (Math.random() < 1 - k / 30) put(tx, ty, k < 4 ? '*' : k < 10 ? '+' : k < 18 ? '-' : '.', k < 6 ? 'gold' : 'white');
+        }
+        if (f.y > R * .7 || f.x < -40 || f.x > C + 40) flyers.splice(i, 1);
+      }
+    }
+    // piantine lungo il bordo in basso
+    // zona delle scritte dei controlli: lì non crescono piante
+    const cr = controls.getBoundingClientRect(), capR = caption.getBoundingClientRect();
+    const txtL = Math.floor(Math.min(cr.left, capR.left) / bgCw) - 3, txtR = Math.ceil(Math.max(cr.right, capR.right) / bgCw) + 3;
+    if (!plants.length || plants._C !== C) {
+      plants.length = 0; plants._C = C;
+      const avoidL = mob ? 1 : Math.ceil(240 / bgCw), N = mob ? 9 : 16;
+      for (let i = 0; i < N; i++) {
+        const u = (i + .5) / N, x = Math.round(avoidL + u * (C - avoidL - 2));
+        if (!mob && x > txtL && x < txtR) continue;
+        plants.push({ u, x, g: 0, h: 4 + Math.floor(Math.random() * 6), side: Math.random() < .5 ? 1 : -1, flower: ['petal', 'gold', 'rose', 'white'][i % 4] });
+      }
+    }
+    // al computer nascono sul bordo in basso; al telefono subito sopra i controlli
+    const baseRow = mob ? Math.floor(cr.top / bgFs) - 1 : Math.floor((innerHeight - 52) / bgFs) - 1;
+    plants.forEach(p => {
+      p.g = Math.max(0, p.g - .0009);
+      if (p.g < .02) return;
+      const hgt = Math.max(1, Math.round(p.g * p.h));
+      for (let k = 0; k < hgt; k++) {
+        const y = baseRow - k;
+        put(p.x, y, k === 0 ? '|' : (k % 2 ? '|' : '|'), 'leaf');
+        if (k > 0 && k < hgt - (p.g > .7 ? 1 : 0) && (k + (p.side > 0 ? 0 : 1)) % 2) {
+          if (p.side > 0) put(p.x + 1, y, '/', 'leaf'); else put(p.x - 1, y, '\\', 'leaf');
+        }
+        if (k > 1 && k % 3 === 0) { if (p.side > 0) put(p.x - 1, y, '\\', 'leaf'); else put(p.x + 1, y, '/', 'leaf'); }
+      }
+      const top = baseRow - hgt;
+      if (p.g > .9) { put(p.x, top, '@', p.flower); put(p.x - 1, top, '(', p.flower); put(p.x + 1, top, ')', p.flower); }
+      else if (p.g > .65) put(p.x, top, 'o', p.flower);
+      else put(p.x, top, ',', 'leaf');
+      put(p.x - 1, baseRow + 1, '_', 'dim'); put(p.x, baseRow + 1, '_', 'dim'); put(p.x + 1, baseRow + 1, '_', 'dim');
+    });
     // scintille che salgono dal synth quando suoni
     for (let i = sparks.length - 1; i >= 0; i--) {
       const p = sparks[i]; p.y += p.vy; p.x += p.vx; p.life -= .035;
