@@ -547,7 +547,6 @@
     const w = wins[id]; if (!w) return;
     w.el.style.zIndex = ++z;
     Object.values(wins).forEach(o => { o.el.classList.toggle('active', o === w); o.task.classList.toggle('active', o === w && !o.el.hidden); });
-    if (location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
   }
 
   function openWin(id, from, pos, quiet) {
@@ -603,7 +602,7 @@
       el.classList.add('closing');
       setTimeout(() => { el.remove(); task.remove(); delete wins[id];
         const top = Object.entries(wins).filter(([, o]) => !o.el.hidden).sort((a, b) => b[1].el.style.zIndex - a[1].el.style.zIndex)[0];
-        if (top) focusWin(top[0]); else history.replaceState(null, '', location.pathname);
+        if (top) focusWin(top[0]);
       }, 170);
     };
     el.querySelector('.mn').onclick = minimize;
@@ -685,6 +684,7 @@
     if (byId[first] && !plan.some(p => p[0] === first)) plan.push([first]);
     else if (byId[first]) { const i = plan.findIndex(p => p[0] === first); plan.push(plan.splice(i, 1)[0]); }
     plan.forEach(([id, pos], i) => setTimeout(() => openWin(id, null, pos, i < plan.length - 1), 300 + i * 260));
+    if (location.hash) history.replaceState(null, '', location.pathname + location.search);
   };
   setTimeout(start, 1600);          // parte da solo
   boot.addEventListener('click', start);
