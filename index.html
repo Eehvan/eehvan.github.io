@@ -686,6 +686,41 @@ section p { line-height: 1.5; }
 #skills h4 { margin-bottom: 12px; }
 .video-description { line-height: 1.5; max-width: 760px; margin-left: auto; margin-right: auto; }
 #mymusic > p, #contact > p { margin-bottom: 16px; }
+
+/* La finestra video sta sopra al menu */
+.full-screen-container { z-index: 2000 !important; }
+
+/* ===== Ottimizzazione telefono ===== */
+@media screen and (max-width: 768px) {
+  header { height: 45vh; min-height: 300px; padding: 60px 16px 0; }
+  header::before { background-attachment: scroll; }
+  header h1 { font-size: 1.6rem; letter-spacing: 2px; line-height: 1.3; }
+  header p { font-size: 1rem; margin-top: 6px; }
+
+  .content, .video-section { padding: 40px 16px; }
+  .content h2, .video-section h2 { font-size: 1.6rem; }
+
+  .featured-projects-container { gap: 16px !important; margin: 10px 0 40px !important; }
+  .featured-project { flex: 1 1 100% !important; width: 100%; height: 200px; }
+  .featured-project .overlay h2 { font-size: 1.3rem; line-height: 1.3; }
+
+  .about-photo img { max-width: 240px !important; }
+  .about-container { gap: 24px !important; }
+  .about-links-container { gap: 16px; }
+  .about-box { width: 100%; max-width: 400px; height: 180px; }
+
+  .desktop-only { display: none; }
+  #contact > p { line-height: 2; }
+  #contact input, #contact textarea, #contact button { font-size: 16px; } /* evita lo zoom automatico su iPhone */
+
+  .full-screen-content { flex-direction: column; width: 94%; height: auto; max-height: 90vh; overflow-y: auto; border-radius: 10px; }
+  .full-screen-left { flex: none; background: #000; }
+  .full-screen-right { flex: none; padding: 16px; }
+  .full-screen-right h1 { font-size: 1.3rem; }
+  .full-screen-right p { font-size: 1rem; }
+  .full-screen-left video { max-height: 55vh; }
+  .close-full-screen { position: static; margin-top: 4px; align-self: flex-end; }
+}
   </style>
 </head>
 <body>
@@ -833,7 +868,7 @@ section p { line-height: 1.5; }
     <p style="font-size: 1.1rem; color: #ccc;">
       I’m currently working on the Music and the Sound Design for a videogame.<br><br>
       I will update this page once I have more material and implementations to show.<br><br>
-      Meanwhile, enjoy a funny Character voices creation process and the first glimpse<br>
+      Meanwhile, enjoy a funny Character voices creation process and the first glimpse<br class="desktop-only">
       of a trailer with my music!
     </p>
   </div>
@@ -1218,6 +1253,8 @@ document.addEventListener('DOMContentLoaded', function() {
   const allBoxes = [...aboutBoxes, ...featuredProjects]; // Unisce tutti i riquadri
 
   const fullScreenContainer = document.getElementById('full-screen-container');
+  // Sposta la finestra video fuori dalla sezione, così resta sempre al centro dello schermo
+  document.body.appendChild(fullScreenContainer);
   const closeFullScreenBtn = document.getElementById('close-full-screen');
   const fullScreenTitle = document.getElementById('full-screen-title');
   const fullScreenText = document.getElementById('full-screen-text');
