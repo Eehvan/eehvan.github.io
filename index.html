@@ -603,8 +603,12 @@
   .c-sky { color: #dfe6ff; text-shadow: 0 0 6px rgba(190,205,255,.6); }
   .c-leaf { color: #7fd6a2; text-shadow: 0 0 4px rgba(60,160,110,.5); }
   /* tinte dell'atmosfera: calda col sole, notturna con la luna */
-  #moodSun, #moodMoon { position: fixed; inset: 0; pointer-events: none; transition: opacity .2s; }
+  #moodSun, #moodMoon { position: fixed; inset: 0; pointer-events: none; }
   #moodSun { background: radial-gradient(circle at 78% 18%, rgba(255,214,120,.55), rgba(255,170,90,.18) 45%, rgba(255,170,90,0) 75%); mix-blend-mode: screen; opacity: var(--sun, 0); }
+  #moodMist { position: fixed; inset: 0; pointer-events: none; opacity: var(--mount, 0); mix-blend-mode: screen;
+    background: linear-gradient(180deg, rgba(200,215,235,.0) 30%, rgba(210,222,240,.35) 72%, rgba(200,210,230,.15)); }
+  #moodAur { position: fixed; inset: 0; pointer-events: none; opacity: var(--aur, 0); mix-blend-mode: screen;
+    background: radial-gradient(ellipse 90% 40% at 50% 20%, rgba(110,220,170,.35), rgba(240,150,190,.12) 60%, rgba(0,0,0,0)); }
   #moodMoon { background: linear-gradient(180deg, rgba(18,16,48,.62), rgba(30,22,60,.35) 60%, rgba(13,10,11,.2)); mix-blend-mode: multiply; opacity: var(--moon, 0); }
 
   #synth { position: absolute; left: 50%; bottom: 14px; translate: -50% 0; z-index: 1; user-select: none; -webkit-user-select: none; }
@@ -731,6 +735,8 @@
   const light = document.createElement('div'); light.id = 'bgLight'; document.body.prepend(light);
   const moodMoon = document.createElement('div'); moodMoon.id = 'moodMoon'; bgWrap.before(moodMoon);
   const moodSun = document.createElement('div'); moodSun.id = 'moodSun'; bgWrap.before(moodSun);
+  const moodMist = document.createElement('div'); moodMist.id = 'moodMist'; bgWrap.before(moodMist);
+  const moodAur = document.createElement('div'); moodAur.id = 'moodAur'; bgWrap.before(moodAur);
   const BG = makeLayers(bgWrap);
   let bgCols, bgRows, bgChars, bgColor, bgFs, bgCw, dither;
   const bgSize = () => {
@@ -746,16 +752,25 @@
   const sparks = []; let synthBox = null;
 
   // ---------- eventi: accordi, piantine, uccelli, comete ----------
-  const mood = { sun: 0, moon: 0, sunT: 0, moonT: 0, chord: '', chordLife: 0 };
+  const mood = { sun: 0, moon: 0, mount: 0, aur: 0, sunT: 0, moonT: 0, mountT: 0, aurT: 0, chord: '', chordLife: 0, kind: '' };
   const CHORD_NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+  const MOODS = ['sun', 'moon', 'mount', 'aur'];
+  const setMood = (m, name) => { MOODS.forEach(k => mood[k + 'T'] = k === m ? 1 : 0); mood.chord = name; mood.chordLife = 1; mood.kind = m; };
   function chordCheck() {
-    const pcs = [...new Set([...pressed].map(n => n % 12))];
-    if (pcs.length < 3) { mood.sunT = 0; mood.moonT = 0; return; }
-    for (const r of pcs) {
+    const notes = [...pressed].sort((a, b) => a - b);
+    const pcs = [...new Set(notes.map(n => n % 12))];
+    if (pcs.length < 3) { MOODS.forEach(k => mood[k + 'T'] = 0); return; }
+    const test = r => {
       const has = i => pcs.includes((r + i) % 12);
-      if (has(4) && has(7)) { mood.sunT = 1; mood.moonT = 0; mood.chord = CHORD_NAMES[r] + ' major'; mood.chordLife = 1; return; }
-      if (has(3) && has(7)) { mood.moonT = 1; mood.sunT = 0; mood.chord = CHORD_NAMES[r] + ' minor'; mood.chordLife = 1; return; }
-    }
+      if (has(4) && has(7)) return ['sun', CHORD_NAMES[r] + ' major'];
+      if (has(3) && has(7)) return ['moon', CHORD_NAMES[r] + ' minor'];
+      if (has(2) && has(7)) return ['mount', CHORD_NAMES[r] + ' sus2'];
+      if (has(5) && has(7)) return ['aur', CHORD_NAMES[r] + ' sus4'];
+      return null;
+    };
+    const bass = notes[0] % 12;
+    const res = test(bass) || pcs.map(test).find(Boolean);
+    if (res) setMood(res[0], res[1]); else MOODS.forEach(k => mood[k + 'T'] = 0);
   }
   const plants = [];
   const growPlant = n => {
@@ -818,14 +833,13 @@
     // sfere ombreggiate
     const astro = Math.max(mood.sun, mood.moon);
     orbs.forEach((o, i) => {
-      if (i === 0 && astro > .15) return;
       const cx = (o.x + Math.sin(t * .3 * o.s + i) * .01) * C, cy = (o.y + Math.cos(t * .4 * o.s + i * 2) * .02) * R;
       const rr = o.r * Math.min(C, R * aspect);
       // ombra
       for (let y = Math.floor(cy + rr / aspect * .9); y <= cy + rr / aspect * 1.25; y++)
         for (let x = Math.floor(cx - rr); x <= cx + rr * 1.1; x++) {
           const dx = (x - cx - rr * .2) / rr, dy = (y - cy - rr / aspect * 1.05) / (rr / aspect * .25);
-          if (dx * dx + dy * dy < 1) put(x, y, '.', 'ink');
+          if (dx * dx + dy * dy < 1 && !(i === 0 && dither[((y % R + R) % R) * C + ((x % C + C) % C)] < astro * 1.15)) put(x, y, '.', 'ink');
         }
       for (let y = Math.floor(cy - rr / aspect); y <= cy + rr / aspect; y++)
         for (let x = Math.floor(cx - rr); x <= cx + rr; x++) {
@@ -833,6 +847,7 @@
           if (d2 > 1) continue;
           const nz = Math.sqrt(1 - d2), lum = Math.max(0, -.45 * dx - .55 * dy + .7 * nz);
           const spec = Math.pow(Math.max(0, -.45 * dx - .55 * dy + .7 * nz), 18);
+          if (i === 0 && dither[((y % R + R) % R) * C + ((x % C + C) % C)] < astro * 1.15) continue;   // si dissolve sotto sole e luna
           if (spec > .55) put(x, y, spec > .85 ? '@' : '0', 'white');
           else put(x, y, RAMP[Math.min(RAMP.length - 1, 1 + Math.floor(lum * (RAMP.length - 1)))], o.c);
         }
@@ -884,10 +899,13 @@
       });
     }
     // sole e luna: compaiono con gli accordi e svaniscono piano quando li lasci
-    mood.sun += (mood.sunT - mood.sun) * (mood.sunT > mood.sun ? .12 : mood.moonT ? .2 : .02);
-    mood.moon += (mood.moonT - mood.moon) * (mood.moonT > mood.moon ? .12 : mood.sunT ? .2 : .02);
-    document.body.style.setProperty('--sun', mood.sun.toFixed(3));
-    document.body.style.setProperty('--moon', mood.moon.toFixed(3));
+    const anyT = MOODS.some(k => mood[k + 'T']);
+    MOODS.forEach(k => {
+      const T = mood[k + 'T'];
+      // dissolvenza incrociata morbida (~1,5 s) quando cambi accordo; svanisce più lentamente quando smetti
+      mood[k] += (T - mood[k]) * (T > mood[k] ? .055 : anyT ? .06 : .022);
+      document.body.style.setProperty('--' + k, mood[k].toFixed(3));
+    });
     const skyX = C * .78, skyY = R * .2, skyR = Math.min(C / aspect, R) * .11;
     if (mood.sun > .02) {
       const rr = skyR * (.6 + .4 * mood.sun);
@@ -927,11 +945,67 @@
         put(x, y, Math.abs(dx * dx + dy * dy - 1) < .22 ? '(' : '@', 'sky');
       }
     }
+    // sus2: due catene di montagne all'orizzonte, con la nebbia
+    if (mood.mount > .02) {
+      const horizon = R * .7;
+      const ridge = (x, seed, amp) => {
+        const u = x / C;
+        let h = Math.sin(u * 7 + seed) * .45 + Math.sin(u * 17 + seed * 2.3) * .25 + Math.sin(u * 37 + seed * 4.1) * .12;
+        h = Math.max(0, (h + .55) / 1.3);
+        return h * amp;
+      };
+      [[1.3, R * .5, 'dim', ':'], [4.7, R * .3, 'ink', '.']].forEach(([seed, amp, col, fill], layer) => {
+        const rise = Math.min(1, mood.mount * 1.25);
+        let prevTop = null;
+        for (let x = 0; x < C; x++) {
+          const h = ridge(x, seed, amp) * rise, top = Math.round(horizon - h);
+          if (h < 1) { prevTop = null; continue; }
+          const next = Math.round(horizon - ridge(x + 1, seed, amp) * rise);
+          const edge = prevTop === null ? '/' : top < prevTop ? '/' : top > prevTop ? '\\' : (next > top ? '\\' : next < top ? '/' : '_');
+          put(x, top, prevTop !== null && top < prevTop && next > top ? '^' : edge, h > amp * .7 * rise ? 'white' : col);
+          for (let y = top + 1; y <= horizon; y++) {
+            const snow = layer === 0 && h > amp * .62 * rise && y - top < 2;
+            const k = ((y % R + R) % R) * C + x;
+            if (snow) put(x, y, "'", 'white');
+            else if (dither[k] < .5 + layer * .2) put(x, y, fill, col);
+          }
+          prevTop = top;
+        }
+      });
+      // nebbia che scorre davanti alle montagne
+      for (let y = Math.floor(horizon - R * .08); y <= horizon + 2; y++) for (let x = 0; x < C; x++) {
+        const v = (Math.sin(x * .09 + t * .6 + y) + Math.sin(x * .031 - t * .25)) * .25 + .5;
+        const k = ((y % R + R) % R) * C + x;
+        if (dither[k] < v * mood.mount * .45) put(x, y, '~', 'white');
+      }
+    }
+    // sus4: aurora boreale che ondeggia nel cielo
+    if (mood.aur > .02) {
+      for (let x = 0; x < C; x++) {
+        const curtain = (Math.sin(x * .07 + t * .7) + Math.sin(x * .023 - t * .45) + Math.sin(x * .17 + t * 1.3) * .5) / 2.5 * .5 + .5;
+        const base = R * (.34 + .07 * Math.sin(x * .045 + t * .5));
+        const height = R * (.12 + .2 * curtain);
+        for (let y = Math.floor(base - height); y <= base; y++) {
+          const fall = (y - (base - height)) / height;                  // più intensa in basso, sfuma in alto
+          const v = curtain * fall * mood.aur;
+          const k = ((y % R + R) % R) * C + x;
+          if (dither[k] > v * 1.2) continue;
+          const ch = v > .55 ? '|' : v > .35 ? '!' : v > .2 ? ':' : "'";
+          put(x, y, ch, fall < .35 ? 'petal' : 'mint');
+        }
+      }
+    }
     // nome dell'accordo sopra il synth
     if (mood.chordLife > 0 && synthBox) {
-      mood.chordLife -= (mood.sunT || mood.moonT) ? 0 : .012;
+      mood.chordLife -= MOODS.some(k => mood[k + 'T']) ? 0 : .012;
       const label = '~ ' + mood.chord + ' ~', y = synthBox.y0 - 2, x0 = Math.round((synthBox.x0 + synthBox.x1) / 2 - label.length / 2);
-      if (mood.chordLife > .05) for (let i = 0; i < label.length; i++) if (label[i] !== ' ') put(x0 + i, y, label[i], mood.chord.endsWith('major') ? 'gold' : 'sky');
+      mood.labelIn = Math.min(1, (mood.labelIn || 0) + .08);
+      if (mood.lastChord !== mood.chord) { mood.lastChord = mood.chord; mood.labelIn = 0; }
+      if (mood.chordLife > .05) for (let i = 0; i < label.length; i++) {
+        if (label[i] === ' ') continue;
+        const rev = Math.abs(i - label.length / 2) / (label.length / 2);          // si compone dal centro verso i lati
+        if (rev <= mood.labelIn * 1.2 && dither[(y * C + x0 + i) % dither.length] < mood.chordLife * 1.3) put(x0 + i, y, label[i], { sun: 'gold', moon: 'sky', mount: 'white', aur: 'mint' }[mood.kind] || 'white');
+      }
     }
     // uccelli e comete
     if (!reduce && performance.now() > nextEvent) spawnEvent();
