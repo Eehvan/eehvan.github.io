@@ -537,20 +537,24 @@
     boot.classList.add('gone');
     // Tre finestre aperte da subito, così si vede già il lavoro
     const synthEl = document.getElementById('synth');
-    const dw = desktop.clientWidth, dh = desktop.clientHeight - (synthEl && !isMobile() ? synthEl.offsetHeight + 36 : 0);
+    const dw = desktop.clientWidth, fullH = desktop.clientHeight;
+    const synthTop = synthEl && !isMobile() ? synthEl.getBoundingClientRect().top : fullH;
     let plan;
     if (isMobile()) {
       plan = [];                                                      // su telefono si apre solo quello che tocchi
-    } else if (dw < 1100 || dh < 420) {
-      plan = [['cv'], ['animationprojects'], ['aboutme']];            // l'ultima resta in primo piano
+    } else if (dw < 1000) {
+      plan = [['cv'], ['animationprojects'], ['aboutme']];            // schermi stretti: una sopra l'altra
     } else {
-      const cvW = Math.min(440, dw * 0.3);
-      const animW = Math.min(640, dw - cvW - 300);
-      const abW = Math.min(740, dw - 360), abH = Math.min(480, dh * 0.62);
+      // tre finestre affiancate, senza sovrapporsi: About Me, Animation Projects, CV
+      const left = 250, gap = 16, top = 16;
+      const areaW = dw - left - 16 - gap * 2;
+      // altezza: lo spazio sopra il synth; se è troppo poco, le finestre coprono un po' il synth
+      const h = Math.max(Math.min(560, synthTop - top - 14), Math.min(fullH * .6, 520));
+      const wAb = Math.round(areaW * .4), wAn = Math.round(areaW * .34), wCv = areaW - wAb - wAn;
       plan = [
-        ['cv', { left: dw - cvW - 24, top: 20, w: cvW, h: dh - 40 }],
-        ['animationprojects', { left: 250, top: 20, w: animW, h: Math.min(560, dh * 0.7, dh - 40) }],
-        ['aboutme', { left: Math.max(300, (dw - cvW - abW) / 2 + 120), top: Math.max(60, dh - abH - 24), w: abW, h: Math.min(abH, dh - 84) }]
+        ['cv', { left: left + wAb + wAn + gap * 2, top, w: wCv, h }],
+        ['animationprojects', { left: left + wAb + gap, top, w: wAn, h }],
+        ['aboutme', { left, top, w: wAb, h }]
       ];
     }
     const first = location.hash.slice(1);
@@ -928,7 +932,7 @@
     sFs = mob ? 5 : (innerWidth > 1700 ? 7 : 6);
     sCw = measure(sFs);
     const availW = mob ? innerWidth - 16 : Math.min(innerWidth - 560, 1000);
-    let availH = Math.min(innerHeight * .46, 470);
+    let availH = Math.min(innerHeight * .38, 400);
     if (mob) {
       const deskBottom = desk.getBoundingClientRect().bottom;
       const top = synth.getBoundingClientRect().top;
