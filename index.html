@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Ivan Brugolo - Creative Portfolio</title>
   <link rel="icon" type="image/png" href="Fix foto.png">
-  <link href="https://fonts.googleapis.com/css2?family=Anonymous+Pro:wght@400;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Anonymous+Pro:wght@400;700&family=Cinzel:wght@500;700&display=swap" rel="stylesheet">
   <style>
     :root {
       --ink: #0d0a0b;        /* contorni e testo scuro */
@@ -114,6 +114,52 @@
     .project .info { padding: 22px; overflow: auto; }
     .project video { border-radius: 0; height: 100%; object-fit: contain; }
 
+    /* ---------- finestra plugin: stile di eehuphonia ---------- */
+    .win[aria-label="My Plugins"] .body { padding: 0; background: #f1ebe4; }
+    .plug { --pc: #f1ebe4; --pc2: #e6ddd3; --pr: #c4777c; --pr2: #a85e64; --pi: #2a2224; --pm: #7f9e86;
+      background: var(--pc); color: var(--pi); min-height: 100%; width: 100%; font-size: .95rem; line-height: 1.55; align-self: stretch; }
+    .plug .hero { display: grid; grid-template-columns: 1fr 260px; gap: 26px; padding: 28px 28px 10px; align-items: center; }
+    .plug .tag { font-family: 'Cinzel', serif; font-size: .72rem; letter-spacing: .16em; color: var(--pr2); }
+    .plug h2 { font-family: 'Cinzel', serif; font-weight: 700; font-size: 2.3rem; color: var(--pi); letter-spacing: .04em; margin: 4px 0 10px; }
+    .plug h3 { font-family: 'Cinzel', serif; font-size: 1.02rem; color: var(--pr2); margin: 0 0 10px; letter-spacing: .06em; }
+    .plug .lead { font-size: 1.02rem; }
+    .plug .chips { margin-top: 14px; }
+    .plug .chip { border-color: var(--pr); color: var(--pr2); background: transparent; }
+    .plug .chip.solid { background: var(--pr); color: #fff; }
+    .plug .chip.solid:hover { background: var(--pr2); color: #fff; }
+    .plug .hero img { width: 100%; border-radius: 8px; border: 2px solid var(--pi); box-shadow: 5px 5px 0 var(--pi); }
+    .plug section { padding: 16px 28px; }
+    .plug section + section { border-top: 1px solid var(--pc2); }
+    .plug .four { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .plug .card { background: #fff8f2; border: 1.5px solid var(--pc2); border-radius: 8px; padding: 12px; }
+    .plug .card b { font-family: 'Cinzel', serif; color: var(--pr2); display: block; margin-bottom: 4px; letter-spacing: .05em; }
+    .plug .card p { font-size: .86rem; }
+    .plug .gallery { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .plug figure img { width: 100%; border-radius: 6px; border: 1.5px solid var(--pi); cursor: zoom-in; display: block; }
+    .plug figcaption { font-size: .8rem; color: #6b5f60; margin-top: 6px; }
+    .plug ul { padding-left: 18px; }
+    .plug li + li { margin-top: 6px; }
+    .plug li b { color: var(--pr2); }
+    .plug .flow { font-family: 'Anonymous Pro', monospace; white-space: pre; font-size: .82rem; background: var(--pi); color: #f3d6d3; padding: 14px; border-radius: 8px; overflow-x: auto; line-height: 1.35; }
+    .plug .flow b { color: #ffd27a; font-weight: 700; }
+    .plug .audio { display: grid; gap: 10px; }
+    .plug .audio div { display: grid; grid-template-columns: 190px 1fr; gap: 12px; align-items: center; }
+    .plug audio { width: 100%; height: 36px; }
+    .plug .stats { display: flex; flex-wrap: wrap; gap: 22px; margin-top: 16px; }
+    .plug .stats div { font-size: .78rem; color: #6b5f60; }
+    .plug .stats b { display: block; font-family: 'Cinzel', serif; font-size: 1.3rem; color: var(--pi); }
+    .plug .small { font-size: .8rem; color: #6b5f60; }
+    .zoom { position: fixed; inset: 0; z-index: 7000; background: rgba(13,10,11,.85); display: grid; place-items: center; cursor: zoom-out; }
+    .zoom img { max-width: 92vw; max-height: 92vh; border-radius: 8px; }
+    @media (max-width: 768px) {
+      .plug .hero { grid-template-columns: 1fr; padding: 20px 16px 6px; }
+      .plug .hero img { max-width: 240px; }
+      .plug h2 { font-size: 1.8rem; }
+      .plug section { padding: 14px 16px; }
+      .plug .four { grid-template-columns: 1fr 1fr; }
+      .plug .gallery { grid-template-columns: 1fr; }
+      .plug .audio div { grid-template-columns: 1fr; gap: 4px; }
+    }
     .about { display: grid; grid-template-columns: 180px 1fr; gap: 22px; align-items: start; }
     .about img { width: 100%; border-radius: 8px; border: 2px solid var(--ink); }
     .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
@@ -303,6 +349,95 @@
   </div>
 </template>
 
+<template id="t-plugins">
+  <div class="plug">
+    <div class="hero">
+      <div>
+        <div class="tag">AUDIO PLUGIN &nbsp; VST3 + STANDALONE &nbsp; WINDOWS</div>
+        <h2>eehuphonia</h2>
+        <p class="lead">A vocoder, a texturizer, a granular engine and a room to walk through: one instrument to turn a voice into something strange, intimate and hand-made.</p>
+        <p style="margin-top:10px">I designed it to be <i>played</i> rather than tweaked, with a hand-crafted look far from the cold feel of typical plugins. Concept, sound design and every visual are mine; it is built in C++ with JUCE.</p>
+        <div class="stats">
+          <div><b>~50</b>parameters</div>
+          <div><b>64</b>vocoder bands</div>
+          <div><b>10</b>texture styles</div>
+          <div><b>4</b>sound worlds</div>
+        </div>
+        <div class="chips">
+          <button class="chip solid" data-open="contact">Ask me about it</button>
+        </div>
+      </div>
+      <img src="plugins/eehuphonia/main.jpg" alt="eehuphonia main interface" data-zoom>
+    </div>
+
+    <section>
+      <h3>The four souls of the plugin</h3>
+      <div class="four">
+        <div class="card"><b>Vocoder</b><p>A filter bank of up to 64 bands. The carrier can be an internal oscillator, the live input, a sample, the granular pad, or "Zap": laser-like pitch dives on every syllable.</p></div>
+        <div class="card"><b>Texturizer</b><p>Ten texture styles, from Crush to Shimmer, Resonator, Reverse and Halftime, following the dynamics of the voice.</p></div>
+        <div class="card"><b>Granular</b><p>Load any sample, pick a region on the waveform and turn it into clouds of grains, with a Chaos control for happy accidents.</p></div>
+        <div class="card"><b>The Room</b><p>A pixel-art room with four doors, each an atmosphere. Walk the character around and the sound morphs between them in real time.</p></div>
+      </div>
+    </section>
+
+    <section>
+      <h3>A closer look</h3>
+      <div class="gallery">
+        <figure><img src="plugins/eehuphonia/main.jpg" alt="Main tab" data-zoom><figcaption>Main tab: mix, texturizer, granular and vocoder, with stone knobs and ferns growing over the Dry/Wet.</figcaption></figure>
+        <figure><img src="plugins/eehuphonia/room.jpg" alt="The room with four doors" data-zoom><figcaption>The Room: walk Mino with WASD or the joystick. Each door is a real preset of about thirty parameters, blended by distance.</figcaption></figure>
+        <figure><img src="plugins/eehuphonia/painting.jpg" alt="The granular painting" data-zoom><figcaption>The granular painting: drag on it to play the loaded sample, then hit REC and drag the result into your DAW.</figcaption></figure>
+      </div>
+    </section>
+
+    <section>
+      <h3>Listen</h3>
+      <p class="small" style="margin-bottom:10px">Recorded straight out of the granular painting, without further processing.</p>
+      <div class="audio">
+        <div><span>Painting take 1</span><audio controls preload="none" src="plugins/eehuphonia/painting-1.mp3"></audio></div>
+        <div><span>Painting take 2</span><audio controls preload="none" src="plugins/eehuphonia/painting-2.mp3"></audio></div>
+        <div><span>Painting take 3</span><audio controls preload="none" src="plugins/eehuphonia/painting-3.mp3"></audio></div>
+      </div>
+    </section>
+
+    <section>
+      <h3>What makes it different</h3>
+      <ul>
+        <li><b>Melodic.</b> It can lock the sample, the carrier or the voice itself to a key and scale. The key can follow the note you sing, or listen to your chords and find the key on its own.</li>
+        <li><b>A musical Random.</b> Instead of throwing random values, it uses sound archetypes such as "laser bubbles", reversed textures or harmonies.</li>
+        <li><b>Controls that explain themselves.</b> Hover over any knob and a hint bar tells you what it does and how it behaves at both extremes.</li>
+        <li><b>Wide.</b> A bead slider that widens the stereo image without changing the mono sum.</li>
+        <li><b>Hand-made aesthetics.</b> Stone knobs with runes, animated ferns, a carved frame and an animated logo, all drawn in code or with my own assets.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h3>How the sound travels</h3>
+<div class="flow">  INPUT ──▶ <b>TEXTURIZER</b> ──▶ <b>VOCODER</b> ──▶ <b>WIDE</b> ──▶ DRY/WET + GAIN ──▶ OUT
+              10 styles        up to 64 bands
+                 ▲                 ▲
+            sample (granular)   carrier: internal · live · sample · pad · zap
+
+  The texturizer comes first on purpose: the loaded sample and its texture get vocoded too.</div>
+    </section>
+
+    <section>
+      <h3>Under the hood</h3>
+      <ul>
+        <li><b>C++17 and JUCE 8</b>, VST3 and Standalone for Windows 64-bit, with an installer that ships factory presets.</li>
+        <li><b>Custom DSP:</b> a biquad vocoder with per-band attack, release and hold; FFT spectral effects; click-free Reverse and Halftime built from overlapping grains; live pitch tracking and chord-based key detection.</li>
+        <li><b>Optimised by ear and by numbers:</b> after testing it in a real project I rewrote the vocoder filters and skipped silent bands, bringing its CPU cost from about 9.5% to about 3.5&ndash;4% of a core.</li>
+        <li><b>Designed for musicians:</b> 40 steps of undo, presets that survive reinstalls, notes and Hz shown for pitch, numeric entry on every knob.</li>
+      </ul>
+      <p class="small" style="margin-top:12px">Code written with the help of Claude (Anthropic). Concept, sound design, interface and assets by Ivan Brugolo.</p>
+    </section>
+
+    <section>
+      <h3>More coming soon</h3>
+      <p>I am also building a <b>VST instrument</b> with my own sounds. It will appear here when it is ready.</p>
+    </section>
+  </div>
+</template>
+
 <template id="t-contact">
   <h2>Contact</h2>
   <div class="chips" style="margin-top:0">
@@ -375,6 +510,7 @@
     { id: 'skills', title: 'Skills', icon: G.sliders, w: 700, h: 560 },
     { id: 'sounddesign', title: 'Game Audio', icon: G.pad, w: 820, h: 600 },
     { id: 'animationprojects', title: 'Animation Projects', icon: G.frames, w: 820, h: 600 },
+    { id: 'plugins', title: 'My Plugins', icon: '<img src="plugins/eehuphonia/icon.png" alt="" style="image-rendering:pixelated">', w: 940, h: 680 },
     { id: 'mymusic', title: 'My Music', icon: G.wave, w: 640, h: 560 },
     { id: 'contact', title: 'Contact', icon: G.mail, w: 520, h: 560 },
     { id: 'glowbe', title: 'Glowbe Speaker', icon: '<img src="glowbe.png" alt="">', w: 860, h: 500, flush: true },
@@ -514,6 +650,12 @@
     focusWin(id);
   }
 
+  // clic su un'immagine con data-zoom: la mostra grande
+  document.addEventListener('click', e => {
+    const im = e.target.closest('img[data-zoom]'); if (!im) return;
+    const z = document.createElement('div'); z.className = 'zoom'; z.innerHTML = `<img src="${im.src}" alt="${im.alt}">`;
+    z.onclick = () => z.remove(); document.body.appendChild(z);
+  });
   // Esc chiude la finestra in primo piano
   addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
