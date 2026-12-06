@@ -578,6 +578,20 @@
   .ascii-layer { position: absolute; inset: 0; margin: 0; white-space: pre; overflow: hidden; pointer-events: none;
     font-family: 'Anonymous Pro', monospace; font-weight: 700; }
   #bgAscii { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+  #bgLight { position: fixed; inset: 0; pointer-events: none; }
+  #bgLight::before { content: ''; position: absolute; inset: -20%; mix-blend-mode: screen;
+    background: radial-gradient(circle at 16% 10%, rgba(255,240,236,.32), rgba(255,240,236,0) 34%);
+    animation: breathe 9s ease-in-out infinite; }
+  /* ombra morbida dietro il synth, per staccarlo dallo sfondo */
+  #bgAscii::before { content: ''; position: absolute; left: var(--sx, 50%); top: var(--sy, 70%); width: 90vmin; height: 46vmin; translate: -50% -50%;
+    border-radius: 50%; filter: blur(40px); background: radial-gradient(closest-side, rgba(13,10,11,.38), rgba(13,10,11,0)); }
+  /* luce che si riflette sotto il synth e pulsa quando suoni */
+  #bgLight::after { content: ''; position: absolute; left: var(--sx, 50%); top: calc(var(--sy, 70%) + 15vmin); width: 80vmin; height: 16vmin; translate: -50% -50%;
+    border-radius: 50%; filter: blur(26px); mix-blend-mode: screen;
+    background: radial-gradient(closest-side, rgba(243,180,176,.75), rgba(171,78,82,.3) 60%, rgba(171,78,82,0));
+    opacity: calc(.12 + var(--lv, 0) * 1.4); transition: opacity .12s; }
+  @keyframes breathe { 0%, 100% { opacity: .75; transform: translate(0, 0); } 50% { opacity: 1; transform: translate(2%, 1.5%); } }
+  @media (prefers-reduced-motion: reduce) { #bgLight::before { animation: none; } }
   #bgAscii .ascii-layer { font-size: var(--bgfs, 11px); line-height: 1; }
   .c-ink { color: rgba(13,10,11,.85); }
   .c-dim { color: rgba(13,10,11,.28); }
@@ -690,6 +704,11 @@
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.5, t + .01); g.gain.setTargetAtTime(.32, t + .01, .25);
     o.connect(g); o2.connect(g); g.connect(filter); o.start(); o2.start();
     voices[n] = { o, o2, g }; pressed.add(n); dirty = true;
+    if (synthBox && !reduce) {
+      const u = (n - BASE) / Math.max(1, COUNT - 1);
+      const sx0 = synthBox.x0 + (synthBox.x1 - synthBox.x0) * (.2 + .7 * u);
+      for (let i = 0; i < (mob ? 6 : 10); i++) sparks.push({ x: sx0 + (Math.random() - .5) * 6, y: synthBox.y0 + 1, vx: (Math.random() - .5) * .5, vy: -.35 - Math.random() * .6, life: 1, c: ['petal', 'white', 'mint', 'rose'][i % 4] });
+    }
   };
   const noteOff = n => {
     const v = voices[n]; if (!v) return; const t = ac.currentTime;
@@ -702,6 +721,7 @@
   // =====================================================================
   const bgWrap = document.createElement('div'); bgWrap.id = 'bgAscii';
   document.body.prepend(bgWrap);
+  const light = document.createElement('div'); light.id = 'bgLight'; document.body.prepend(light);
   const BG = makeLayers(bgWrap);
   let bgCols, bgRows, bgChars, bgColor, bgFs, bgCw, dither;
   const bgSize = () => {
@@ -714,6 +734,7 @@
   };
   bgSize(); addEventListener('resize', () => { bgSize(); fitSynth(); });
   let mx = .5; addEventListener('pointermove', e => mx = e.clientX / innerWidth);
+  const sparks = []; let synthBox = null;
   const RAMP = ' .,:;-=+*#%@';
   const orbs = [
     { x: .80, y: .20, r: .10, c: 'white', s: .7 },
@@ -731,6 +752,24 @@
       const dens = .02 + .12 * (y / R) ** 1.5;
       for (let x = 0; x < C; x++) { const k = y * C + x, v = dither[k]; if (v < dens) { bgChars[k] = v < dens * .3 ? ':' : '.'; bgColor[k] = CI.dim; } }
     }
+    // fasci di luce in ASCII dall'alto a sinistra: si muovono piano, si accendono con il suono
+    const beams = 6, sway = Math.sin(t * .12) * .08;
+    for (let y = 0; y < R * .85; y++) {
+      for (let bi = 0; bi < beams; bi++) {
+        const ang = .55 + bi * .16 + sway;                     // inclinazione del fascio
+        const x0 = -C * .05 + bi * C * .045 + y * aspect * Math.tan(ang) * .9;
+        const w = 1.5 + y * .06 + bi * .3;                    // si allarga scendendo
+        const fade = (1 - y / (R * .85)) * (.55 + .45 * Math.sin(t * .5 + bi * 1.7)) * (1 + level * 1.5);
+        for (let x = Math.floor(x0 - w); x <= x0 + w; x++) {
+          if (x < 0 || x >= C) continue;
+          const edge = 1 - Math.abs(x - x0) / w;
+          const v = edge * fade;
+          const k = y * C + x;
+          if (v > .55 && dither[k] < v * .7) { bgChars[k] = '\\'; bgColor[k] = CI.white; }
+          else if (v > .25 && dither[k] < v * .45) { bgChars[k] = dither[k] < .1 ? "'" : '.'; bgColor[k] = CI.white; }
+        }
+      }
+    }
     // sfere ombreggiate
     orbs.forEach((o, i) => {
       const cx = (o.x + Math.sin(t * .3 * o.s + i) * .01) * C, cy = (o.y + Math.cos(t * .4 * o.s + i * 2) * .02) * R;
@@ -746,7 +785,9 @@
           const dx = (x - cx) / rr, dy = (y - cy) * aspect / rr, d2 = dx * dx + dy * dy;
           if (d2 > 1) continue;
           const nz = Math.sqrt(1 - d2), lum = Math.max(0, -.45 * dx - .55 * dy + .7 * nz);
-          put(x, y, RAMP[Math.min(RAMP.length - 1, 1 + Math.floor(lum * (RAMP.length - 1)))], o.c);
+          const spec = Math.pow(Math.max(0, -.45 * dx - .55 * dy + .7 * nz), 18);
+          if (spec > .55) put(x, y, spec > .85 ? '@' : '0', 'white');
+          else put(x, y, RAMP[Math.min(RAMP.length - 1, 1 + Math.floor(lum * (RAMP.length - 1)))], o.c);
         }
     });
     // onde: reagiscono al livello del suono
@@ -774,18 +815,33 @@
         put(x, y, ch, wv.c); prev = yf;
       }
     });
-    // barre di spettro in basso
-    const bars = Math.floor(C / 3), base = R - (mob ? 1 : 2), maxH = Math.floor(R * .22);
-    for (let b = 0; b < bars; b++) {
-      const bin = Math.floor(Math.pow(b / bars, 1.8) * 180) + 2;
-      const idle = (Math.sin(t * 1.3 + b * .45) * .5 + .5) * .08;
-      const v = Math.max(idle, freqBuf[bin] / 255);
-      const h = Math.round(v * maxH);
-      for (let i = 0; i < h; i++) {
-        const ch = i === h - 1 ? '=' : (i % 2 ? ':' : '|');
-        const col = i > maxH * .66 ? 'rose' : i > maxH * .33 ? 'petal' : 'white';
-        put(b * 3, base - i, ch, col); put(b * 3 + 1, base - i, ch, col);
-      }
+    // barre di spettro: due gruppi specchiati ai lati del synth (al telefono non ci sono)
+    if (!mob && synthBox) {
+      const N = 10, base = synthBox.y1, maxH = Math.max(6, Math.floor((synthBox.y1 - synthBox.y0) * .7));
+      const groups = [{ x: synthBox.x0 - 4, dir: -1 }, { x: synthBox.x1 + 3, dir: 1 }];
+      groups.forEach(g => {
+        for (let i = 0; i < N; i++) {
+          const bin = Math.floor(Math.pow(i / N, 1.6) * 120) + 3;
+          const idle = (Math.sin(t * 1.3 + i * .6) * .5 + .5) * .06;
+          const fall = 1 - i / N * .45;                        // più basse verso l'esterno
+          const v = Math.max(idle, freqBuf[bin] / 255) * fall;
+          const h = Math.round(v * maxH), x = g.x + g.dir * i * 2;
+          for (let k = 0; k < h; k++) {
+            const top = k === h - 1;
+            const ch = top ? '=' : (k % 2 ? ':' : '|');
+            const col = top ? 'white' : k > maxH * .55 ? 'rose' : 'petal';
+            put(x, base - k, ch, col);
+          }
+          if (h) put(x, base + 1, '.', 'dim');                  // riflesso sotto
+        }
+      });
+    }
+    // scintille che salgono dal synth quando suoni
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const p = sparks[i]; p.y += p.vy; p.x += p.vx; p.life -= .035;
+      if (p.life <= 0 || p.y < 0) { sparks.splice(i, 1); continue; }
+      const ch = p.life > .66 ? '*' : p.life > .33 ? '+' : '.';
+      put(Math.round(p.x), Math.round(p.y), ch, p.c);
     }
     if (mask && mask.length === bgChars.length) for (let k = 0; k < mask.length; k++) if (mask[k]) bgChars[k] = ' ';
     flushLayers(BG, bgChars, C, R, bgColor);
@@ -1081,10 +1137,21 @@
       const bx = Math.floor((rct.left + c * sCw) / bgCw), by = Math.floor((rct.top + r * sFs) / bgFs);
       if (bx >= 0 && by >= 0 && bx < bgCols && by < bgRows) mask[by * bgCols + bx] = 1;
     }
-    // anche la riga della didascalia
-    const cr = caption.getBoundingClientRect();
-    for (let y = Math.floor(cr.top / bgFs); y <= cr.bottom / bgFs; y++) for (let x = Math.floor(cr.left / bgCw); x <= cr.right / bgCw; x++)
-      if (x >= 0 && y >= 0 && x < bgCols && y < bgRows) mask[y * bgCols + x] = 1;
+    // anche la didascalia e i controlli: lo sfondo non ci scrive mai sopra
+    [caption, controls].forEach(el => {
+      const cr = el.getBoundingClientRect();
+      for (let y = Math.floor(cr.top / bgFs); y <= cr.bottom / bgFs; y++) for (let x = Math.floor(cr.left / bgCw); x <= cr.right / bgCw; x++)
+        if (x >= 0 && y >= 0 && x < bgCols && y < bgRows) mask[y * bgCols + x] = 1;
+    });
+    // riquadro occupato davvero dal synth (in celle dello sfondo)
+    let x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1;
+    for (let r = 0; r < sRows; r++) for (let c = 0; c < sCols; c++) if (sId[r * sCols + c]) {
+      const bx = (rct.left + c * sCw) / bgCw, by = (rct.top + r * sFs) / bgFs;
+      if (bx < x0) x0 = bx; if (bx > x1) x1 = bx; if (by < y0) y0 = by; if (by > y1) y1 = by;
+    }
+    synthBox = x1 > 0 ? { x0: Math.floor(x0), x1: Math.ceil(x1), y0: Math.floor(y0), y1: Math.ceil(y1) } : null;
+    document.body.style.setProperty('--sx', ((x0 + x1) / 2 * bgCw) + 'px');
+    document.body.style.setProperty('--sy', ((y0 + y1) / 2 * bgFs) + 'px');
   };
 
   // --- interazione: tasti, manopole, rotazione ---
@@ -1191,6 +1258,7 @@
     view.yaw = lerp(view.yaw, target.yaw, .25); view.pitch = lerp(view.pitch, target.pitch, .25);
     if (Math.abs(view.yaw + view.pitch - before) > 1e-4 || level > .005 || pressed.size || now < flash.until + 100) dirty = true;
     if (dirty) { renderSynth(t); dirty = false; }
+    document.body.style.setProperty('--lv', level.toFixed(3));
     const T1 = performance.now(); drawBg(reduce ? 0 : t); synth.dataset.bgms = (performance.now() - T1).toFixed(1);
   };
   requestAnimationFrame(frame);
