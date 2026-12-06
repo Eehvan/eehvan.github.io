@@ -915,6 +915,27 @@
   const CHORD_NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
   const MOODS = ['sun', 'moon', 'mount', 'aur', 'star', 'dusk', 'rain', 'storm', 'spiral', 'fly', 'lamp', 'search', 'rainbow', 'leaves', 'wind', 'bubbles', 'city', 'fire', 'eclipse', 'planet', 'eyes', 'stars', 'night'];
   const setMood = (m, name) => { MOODS.forEach(k => mood[k + 'T'] = k === m ? 1 : 0); mood.chord = name; mood.chordLife = 1; mood.kind = m; };
+  // Riconoscimento accordi: prova ogni nota come tonica e sceglie l'accordo che spiega TUTTE le note.
+  // A parità: il più completo, poi quello con la tonica al basso (così i rivolti vengono letti bene).
+  const CHORD_DEFS = [
+    ['fire', '7#9', [0, 4, 7, 10, 3]], ['eclipse', '7b9', [0, 4, 7, 10, 1]], ['planet', 'maj7#11', [0, 4, 7, 11, 6]],
+    ['bubbles', 'maj9', [0, 4, 7, 11, 2]], ['city', 'm9', [0, 3, 7, 10, 2]], ['fly', '9', [0, 4, 7, 10, 2]],
+    ['lamp', 'm7b5', [0, 3, 6, 10]], ['search', 'm(maj7)', [0, 3, 7, 11]], ['dusk', 'maj7', [0, 4, 7, 11]],
+    ['wind', '7sus4', [0, 5, 7, 10]], ['star', '7', [0, 4, 7, 10]], ['rain', 'm7', [0, 3, 7, 10]],
+    ['rainbow', '6', [0, 4, 7, 9]], ['leaves', 'm6', [0, 3, 7, 9]], ['fly', 'add9', [0, 2, 4, 7]], ['storm', 'dim7', [0, 3, 6, 9]],
+    ['storm', 'dim', [0, 3, 6]], ['spiral', 'aug', [0, 4, 8]], ['sun', ' major', [0, 4, 7]], ['moon', ' minor', [0, 3, 7]],
+    ['mount', 'sus2', [0, 2, 7]], ['aur', 'sus4', [0, 5, 7]], ['stars', ' quartal', [0, 5, 10]]
+  ];
+  const identifyChord = (pcs, bass) => {
+    let best = null;
+    for (const r of pcs) CHORD_DEFS.forEach(([kind, suffix, ivs], order) => {
+      if (!ivs.every(i => pcs.includes((r + i) % 12))) return;
+      const covers = pcs.every(p => ivs.includes((p - r + 12) % 12));
+      const score = (covers ? 1000 : 0) + ivs.length * 10 + (r === bass ? 5 : 0) - order * .01;
+      if (!best || score > best.score) best = { kind, root: r, suffix, score, covers };
+    });
+    return best;
+  };
   let lastPower = 0, lastEcho = 0, lastGlitch = 0, chordTimer = 0;
   const clearMoods = () => MOODS.forEach(k => mood[k + 'T'] = 0);
   const label = (name, kind) => { mood.chord = name; mood.chordLife = 1; mood.kind = kind; };
@@ -940,40 +961,16 @@
       clearMoods(); return;
     }
     if (pcs.length < 3) { clearMoods(); return; }
-    const test = r => {
-      const has = i => pcs.includes((r + i) % 12), N = CHORD_NAMES[r];
-      if (has(4) && has(7) && has(10) && has(3)) return ['fire', N + '7#9'];
-      if (has(4) && has(7) && has(10) && has(1)) return ['eclipse', N + '7b9'];
-      if (has(4) && has(7) && has(11) && has(6)) return ['planet', N + 'maj7#11'];
-      if (has(4) && has(7) && has(11) && has(2)) return ['bubbles', N + 'maj9'];
-      if (has(3) && has(7) && has(10) && has(2)) return ['city', N + 'm9'];
-      if (has(4) && has(7) && has(10) && has(2)) return ['fly', N + '9'];
-      if (has(3) && has(6) && has(10)) return ['lamp', N + 'm7b5'];
-      if (has(3) && has(7) && has(11)) return ['search', N + 'm(maj7)'];
-      if (has(4) && has(7) && has(11)) return ['dusk', N + 'maj7'];
-      if (has(5) && has(7) && has(10)) return ['wind', N + '7sus4'];
-      if (has(4) && has(7) && has(10)) return ['star', N + '7'];
-      if (has(3) && has(7) && has(10)) return ['rain', N + 'm7'];
-      if (has(4) && has(7) && has(9)) return ['rainbow', N + '6'];
-      if (has(3) && has(7) && has(9)) return ['leaves', N + 'm6'];
-      if (has(2) && has(4) && has(7)) return ['fly', N + 'add9'];
-      if (has(3) && has(6) && !has(7)) return ['storm', N + (has(9) ? 'dim7' : 'dim')];
-      if (has(4) && has(8) && !has(7)) return ['spiral', N + 'aug'];
-      if (has(4) && has(7)) return ['sun', N + ' major'];
-      if (has(3) && has(7)) return ['moon', N + ' minor'];
-      if (has(2) && has(7)) return ['mount', N + 'sus2'];
-      if (has(5) && has(7)) return ['aur', N + 'sus4'];
-      if (has(5) && has(10) && pcs.length === 3) return ['stars', N + ' quartal'];
-      return null;
-    };
-    const res = test(notes[0] % 12) || pcs.map(test).find(Boolean);
+    const best = identifyChord(pcs, notes[0] % 12);
+    const isCluster = pcs.some(x => pcs.includes((x + 1) % 12) && pcs.includes((x + 2) % 12));
+    const res = best && (best.covers || !isCluster) ? [best.kind, CHORD_NAMES[best.root] + best.suffix, best.root] : null;
     if (res && (!release || res[0] === mood.kind)) {
       setMood(res[0], release ? mood.chord : res[1]);
-      if (!release) { chordLog.push({ kind: res[0], root: CHORD_NAMES.indexOf(res[1].replace(/[^A-G#].*$/, '')), t: now }); if (chordLog.length > 4) chordLog.shift(); checkTwoFiveOne(); }
+      if (!release) { chordLog.push({ kind: res[0], root: res[2], t: now }); if (chordLog.length > 4) chordLog.shift(); checkTwoFiveOne(); }
       return;
     }
-    // cluster: tre semitoni vicini, senza un accordo riconosciuto
-    if (!release && pcs.some(x => pcs.includes((x + 1) % 12) && pcs.includes((x + 2) % 12))) {
+    // cluster: tre semitoni vicini, senza un accordo che spieghi tutte le note
+    if (!release && isCluster) {
       if (now - lastGlitch > 400) { lastGlitch = now; glitchT = 14; }
       clearMoods(); label('cluster', 'glitch'); return;
     }
