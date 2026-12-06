@@ -587,7 +587,7 @@
   #synth .stage.dragging { cursor: grabbing; }
   #synth .stage .ascii-layer { line-height: 1; }
   #synth .caption { text-align: center; font-size: .75rem; color: rgba(255,255,255,.8); text-shadow: 0 1px 3px rgba(0,0,0,.7); margin-top: 2px; }
-  #synth .controls { display: flex; justify-content: center; gap: 1.6em; margin-top: 6px; font-weight: 700; font-size: .85rem; white-space: pre; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.7); }
+  #synth .controls { display: flex; flex-wrap: wrap; justify-content: center; row-gap: 0; column-gap: 1.6em; max-width: 100vw; box-sizing: border-box; padding: 0 8px; margin-top: 6px; font-weight: 700; font-size: .85rem; white-space: pre; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.7); }
   #synth .ctl { cursor: pointer; touch-action: none; padding: 4px 2px; border-radius: 4px; user-select: none; -webkit-user-select: none; }
   #synth .ctl .lbl { color: rgba(255,255,255,.65); }
   #synth .ctl .val { color: var(--petal); }
@@ -596,7 +596,7 @@
   @media (max-width: 768px) {
     #synth { position: relative; left: auto; bottom: auto; translate: none; display: flex; flex-direction: column; align-items: center; margin-top: 4px; }
     #synth .caption { font-size: .68rem; padding: 0 12px; }
-    #synth .controls { font-size: .74rem; gap: .9em; }
+    #synth .controls { column-gap: .9em; }
     #synth .ctl { padding: 8px 0; }
     .signature { display: none; }
   }
@@ -1135,6 +1135,15 @@
   const setVerb = v => { state.verb = Math.min(1, Math.max(0, v)); if (wet) wet.gain.setTargetAtTime(state.verb * .5, ac.currentTime, .05); };
   const KNOB_OF = { wave: ID.knobWave, cut: ID.knobCut, verb: ID.knobEcho };
   const touchKnob = k => { flash.id = KNOB_OF[k]; flash.until = performance.now() + 700; dirty = true; };
+  const fitControls = () => {
+    const maxW = Math.min(innerWidth, mob ? innerWidth : 900) - 16;
+    controls.style.flexWrap = 'nowrap';
+    let fs = mob ? 12 : 14;
+    controls.style.fontSize = fs + 'px';
+    while (controls.scrollWidth > maxW && fs > 9.5) { fs -= .5; controls.style.fontSize = fs + 'px'; }
+    if (controls.scrollWidth > maxW) controls.style.flexWrap = 'wrap';   // se proprio non entra, va a capo
+  };
+  addEventListener('resize', fitControls);
   function updateCaption() {
     caption.textContent = mob ? 'Drag to rotate, tap the keys to play' : 'Drag to rotate, click the keys or type A\u2013K to play';
     controls.querySelector('[data-k="wave"] .val').textContent = '[ ' + WAVES[state.wave].toUpperCase().padEnd(8) + ' ]';
@@ -1146,7 +1155,7 @@
   controls.querySelectorAll('.ctl').forEach(el => {
     const k = el.dataset.k;
     if (k === 'wave') {
-      const next = () => { setWave((state.wave + 1) % 4); touchKnob(k); updateCaption(); };
+      const next = () => { setWave((state.wave + 1) % 4); touchKnob(k); updateCaption(); fitControls(); };
       el.addEventListener('click', next);
       el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); next(); } });
       return;
@@ -1161,6 +1170,8 @@
       if (d) { e.preventDefault(); apply((k === 'cut' ? state.cut : state.verb) + d); } });
   });
   updateCaption();
+  fitControls();
+  if (document.fonts) document.fonts.ready.then(() => { fitControls(); fitSynth(); });
 
   // --- ciclo principale (30 fotogrammi al secondo) ---
   let last = 0;
