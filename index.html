@@ -586,11 +586,18 @@
   #synth .stage { position: relative; touch-action: none; cursor: grab; }
   #synth .stage.dragging { cursor: grabbing; }
   #synth .stage .ascii-layer { line-height: 1; }
-  #synth .caption { text-align: center; font-size: .8rem; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.7); margin-top: 4px; }
+  #synth .caption { text-align: center; font-size: .75rem; color: rgba(255,255,255,.8); text-shadow: 0 1px 3px rgba(0,0,0,.7); margin-top: 2px; }
+  #synth .controls { display: flex; justify-content: center; gap: 1.6em; margin-top: 6px; font-weight: 700; font-size: .85rem; white-space: pre; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.7); }
+  #synth .ctl { cursor: pointer; touch-action: none; padding: 4px 2px; border-radius: 4px; user-select: none; -webkit-user-select: none; }
+  #synth .ctl .lbl { color: rgba(255,255,255,.65); }
+  #synth .ctl .val { color: var(--petal); }
+  #synth .ctl:hover .val, #synth .ctl:focus-visible .val { color: #fff; }
   #synth .caption b { color: var(--petal); }
   @media (max-width: 768px) {
     #synth { position: relative; left: auto; bottom: auto; translate: none; display: flex; flex-direction: column; align-items: center; margin-top: 4px; }
-    #synth .caption { font-size: .72rem; padding: 0 12px; }
+    #synth .caption { font-size: .68rem; padding: 0 12px; }
+    #synth .controls { font-size: .74rem; gap: .9em; }
+    #synth .ctl { padding: 8px 0; }
     .signature { display: none; }
   }
 </style>
@@ -805,18 +812,19 @@
   box([X0 - 1.1, -0.1, Z0 - .2], [X0, YP + .25, Z1 + .2], { id: ID.cheek, alb: .38 });
   box([X1, -0.1, Z0 - .2], [X1 + 1.1, YP + .25, Z1 + .2], { id: ID.cheek, alb: .38 });
   box([X0, YC - .05, -2.7], [X1, YC + .35, -2.4], { id: ID.panel, alb: .3 });     // battuta dietro i tasti
-  const scr = { x0: mob ? -3.2 : -5.5, x1: mob ? 3.2 : 5.5, z0: -6.3, z1: -3.3 };
+  const scr = { x0: mob ? -6.2 : -5.5, x1: mob ? -0.4 : 5.5, z0: -6.3, z1: -3.3 };
   box([scr.x0 - .3, YP, scr.z0 - .3], [scr.x1 + .3, YP + .12, scr.z1 + .3], { id: ID.panel, alb: .2 });   // cornice
   box([scr.x0, YP + .12, scr.z0], [scr.x1, YP + .16, scr.z1], { id: ID.screen, alb: .12, tex: 'screen' });
   const gx1 = scr.x0 - 1.4, gx0 = X0 + 1;
   box([gx0, YP, -6.4], [gx1, YP + .06, -3.2], { id: ID.grille, alb: .5, tex: 'grille' });
-  box([scr.x1 + .8, YP, -6.1], [scr.x1 + 1.4, YP + .25, -5.5], { id: ID.led, alb: .5, tex: 'led' });
+  box([scr.x1 + .5, YP, -6.1], [scr.x1 + 1.0, YP + .25, -5.5], { id: ID.led, alb: .5, tex: 'led' });
+  const KR = mob ? 1.3 : 1.15;                    // raggio del cappuccio
   const knobs = mob
-    ? [[ID.knobWave, X1 - 6.6], [ID.knobCut, X1 - 3.9], [ID.knobEcho, X1 - 1.4]]
-    : [[ID.knobWave, X1 - 9.6], [ID.knobCut, X1 - 6.2], [ID.knobEcho, X1 - 2.8]];
+    ? [[ID.knobWave, 2.5], [ID.knobCut, 5.6], [ID.knobEcho, 8.7]]
+    : [[ID.knobWave, X1 - 9.8], [ID.knobCut, X1 - 6.3], [ID.knobEcho, X1 - 2.8]];
   knobs.forEach(([id, x]) => {
-    cyl('y', [x, -4.8], 1.25, YP, YP + .18, { id, alb: .25 });                    // base
-    cyl('y', [x, -4.8], .95, YP + .18, YP + 1.05, { id, alb: .85, tex: 'knob', kx: x, kz: -4.8 });
+    cyl('y', [x, -4.8], KR + .3, YP, YP + .2, { id, alb: .2, tex: 'knobBase', kx: x, kz: -4.8 });          // base con tacche
+    cyl('y', [x, -4.8], KR, YP + .2, YP + 1.6, { id, alb: .95, tex: 'knob', kx: x, kz: -4.8 });
   });
   // rotelle pitch / mod
   [X0 + 1.5, X0 + 3.2].forEach(x => {
@@ -903,6 +911,7 @@
     return bt;
   };
 
+  const flash = { id: 0, until: 0 };
   // --- camera e buffer ---
   const view = mob ? { yaw: 0, pitch: 0.62, zoom: 1 } : { yaw: -0.22, pitch: 0.86, zoom: 1 };
   let target = { yaw: view.yaw, pitch: view.pitch };
@@ -910,6 +919,7 @@
   const synth = document.createElement('div'); synth.id = 'synth';
   const stage = document.createElement('div'); stage.className = 'stage'; synth.appendChild(stage);
   const SL = makeLayers(stage);
+  const controls = document.createElement('div'); controls.className = 'controls'; synth.appendChild(controls);
   const caption = document.createElement('div'); caption.className = 'caption'; synth.appendChild(caption);
   const desk = document.getElementById('desktop');
   if (mob) desk.querySelector('.icons').after(synth); else desk.appendChild(synth);
@@ -922,7 +932,7 @@
     if (mob) {
       const deskBottom = desk.getBoundingClientRect().bottom;
       const top = synth.getBoundingClientRect().top;
-      const capH = caption.getBoundingClientRect().height || 34;
+      const capH = (caption.getBoundingClientRect().height || 18) + (controls.getBoundingClientRect().height || 26);
       availH = Math.max(90, Math.min(300, deskBottom - top - capH - 10));
     }
     sCols = Math.max(60, Math.floor(availW / sCw)); sRows = Math.max(30, Math.floor(availH / sFs));
@@ -1016,13 +1026,22 @@
           if (fu * fu + fw * fw < .09) { lum *= .15; col = CI.ink; }
         } else if (bo.tex === 'led') {
           col = level > .03 || pressed.size ? CI.rose : CI.dim; chOverride = level > .03 || pressed.size ? '@' : 'o';
-        } else if (bo.tex === 'knob' && n[1] > .5) {
-          const ang = Math.atan2(hz - bo.kz, hx - bo.kx);
+        } else if (bo.tex === 'knob' || bo.tex === 'knobBase') {
           const val = bo.id === ID.knobWave ? state.wave / 3 : bo.id === ID.knobCut ? state.cut : state.verb;
-          const kang = -Math.PI * .5 - (val * 1.5 - .75) * Math.PI;    // da -135° a +135°
-          let da = Math.atan2(Math.sin(ang - (-kang)), Math.cos(ang - (-kang)));
+          const phi = -Math.PI / 2 + (val - .5) * 1.5 * Math.PI;          // da davanti-sinistra a davanti-destra
+          const ang = Math.atan2(hz - bo.kz, hx - bo.kx);
+          const da = Math.abs(Math.atan2(Math.sin(ang - phi), Math.cos(ang - phi)));
           const rr = Math.hypot(hz - bo.kz, hx - bo.kx);
-          if (Math.abs(da) < .28 && rr > .3) { col = CI.rose; chOverride = '#'; }
+          const flashing = flash.id === bo.id && performance.now() < flash.until;
+          if (bo.tex === 'knob') {
+            if (n[1] > .5) { if (da < .42 && rr > KR * .2) { col = CI.rose; chOverride = rr > KR * .6 ? '#' : '*'; } }
+            else if (da < .32) { col = CI.rose; chOverride = '|'; }              // il segno scende lungo il fianco
+            if (flashing && col !== CI.rose) col = CI.petal;
+          } else if (n[1] > .5) {
+            // tacche della scala intorno alla manopola: da -135° a +135°
+            const rel = Math.atan2(Math.sin(ang + Math.PI / 2), Math.cos(ang + Math.PI / 2));
+            if (Math.abs(rel) < .75 * Math.PI + .05 && (Math.abs(rel) / (Math.PI * .15)) % 1 < .35) { chOverride = '.'; col = CI.white; }
+          }
         } else if (bo.tex === 'wheel') {
           const hy = oy + d[1] * best.t;
           if (Math.abs(n[0]) < .5 && (Math.atan2(hy - (YC - .1), hz - 1) * 7 + t * .3) % 1 < .3) lum *= .45;
@@ -1076,7 +1095,7 @@
     stage.setPointerCapture(e.pointerId); lastTouch = performance.now();
     const id = cellAt(e); sx = e.clientX; sy2 = e.clientY;
     if (id >= ID.keyBase) { mode = 'play'; cur = BASE + id - ID.keyBase; noteOn(cur); }
-    else if (id === ID.knobWave) { mode = null; state.wave = (state.wave + 1) % 4; Object.values(voices).forEach(v => v.o.type = v.o2.type = TYPES[WAVES[state.wave]]); dirty = true; updateCaption(); }
+    else if (id === ID.knobWave) { mode = null; setWave((state.wave + 1) % 4); touchKnob('wave'); updateCaption(); }
     else if (id === ID.knobCut || id === ID.knobEcho) { mode = id; start = id === ID.knobCut ? state.cut : state.verb; }
     else { mode = 'rotate'; start = { ...target }; stage.classList.add('dragging'); }
   });
@@ -1090,9 +1109,8 @@
       target.pitch = Math.max(.2, Math.min(1.25, start.pitch + (e.clientY - sy2) * .0035));
     } else {
       const v = start + (sy2 - e.clientY) / 160;
-      if (mode === ID.knobCut) { state.cut = Math.min(1, Math.max(0, v)); if (filter) filter.frequency.setTargetAtTime(cutHz(), ac.currentTime, .03); }
-      else { state.verb = Math.min(1, Math.max(0, v)); if (wet) wet.gain.setTargetAtTime(state.verb * .5, ac.currentTime, .05); }
-      dirty = true; updateCaption();
+      if (mode === ID.knobCut) { setCut(v); touchKnob('cut'); } else { setVerb(v); touchKnob('verb'); }
+      updateCaption();
     }
   });
   const end = () => { if (mode === 'play' && cur !== null) noteOff(cur); cur = null; mode = null; stage.classList.remove('dragging'); };
@@ -1105,10 +1123,43 @@
   });
   addEventListener('keyup', e => { const i = KMAP.indexOf(e.key.toLowerCase()); if (i >= 0 && i < COUNT) noteOff(BASE + i); });
 
+  // controlli in ASCII: forma d'onda, filtro, riverbero
+  const BAR = mob ? 8 : 12;
+  controls.innerHTML = `
+    <span class="ctl" data-k="wave" role="button" tabindex="0"><span class="lbl">WAVE</span> <span class="val"></span></span>
+    <span class="ctl" data-k="cut" role="slider" tabindex="0" aria-label="Filter"><span class="lbl">FILTER</span> <span class="val"></span></span>
+    <span class="ctl" data-k="verb" role="slider" tabindex="0" aria-label="Reverb"><span class="lbl">REVERB</span> <span class="val"></span></span>`;
+  const bar = v => { const p = Math.round(v * BAR); return '[' + '='.repeat(p) + '|' + '-'.repeat(BAR - p) + ']'; };
+  const setWave = w => { state.wave = w; Object.values(voices).forEach(v => v.o.type = v.o2.type = TYPES[WAVES[state.wave]]); };
+  const setCut = v => { state.cut = Math.min(1, Math.max(0, v)); if (filter) filter.frequency.setTargetAtTime(cutHz(), ac.currentTime, .03); };
+  const setVerb = v => { state.verb = Math.min(1, Math.max(0, v)); if (wet) wet.gain.setTargetAtTime(state.verb * .5, ac.currentTime, .05); };
+  const KNOB_OF = { wave: ID.knobWave, cut: ID.knobCut, verb: ID.knobEcho };
+  const touchKnob = k => { flash.id = KNOB_OF[k]; flash.until = performance.now() + 700; dirty = true; };
   function updateCaption() {
-    caption.innerHTML = (mob ? 'Drag to rotate, tap the keys to play' : 'Drag to rotate, click the keys or type A&ndash;K to play')
-      + ` &nbsp; wave <b>${WAVES[state.wave]}</b> &nbsp; filter <b>${Math.round(state.cut * 100)}</b> &nbsp; reverb <b>${Math.round(state.verb * 100)}</b>`;
+    caption.textContent = mob ? 'Drag to rotate, tap the keys to play' : 'Drag to rotate, click the keys or type A\u2013K to play';
+    controls.querySelector('[data-k="wave"] .val').textContent = '[ ' + WAVES[state.wave].toUpperCase().padEnd(8) + ' ]';
+    controls.querySelector('[data-k="cut"] .val').textContent = bar(state.cut);
+    controls.querySelector('[data-k="verb"] .val').textContent = bar(state.verb);
+    controls.querySelector('[data-k="cut"]').setAttribute('aria-valuenow', Math.round(state.cut * 100));
+    controls.querySelector('[data-k="verb"]').setAttribute('aria-valuenow', Math.round(state.verb * 100));
   }
+  controls.querySelectorAll('.ctl').forEach(el => {
+    const k = el.dataset.k;
+    if (k === 'wave') {
+      const next = () => { setWave((state.wave + 1) % 4); touchKnob(k); updateCaption(); };
+      el.addEventListener('click', next);
+      el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); next(); } });
+      return;
+    }
+    const valEl = el.querySelector('.val');
+    const fromX = x => { const r = valEl.getBoundingClientRect(), cw = r.width / (BAR + 3); return ((x - r.left) / cw - 1.5) / BAR; };
+    const apply = v => { (k === 'cut' ? setCut : setVerb)(v); touchKnob(k); updateCaption(); };
+    el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); apply(fromX(e.clientX));
+      const mv = ev => apply(fromX(ev.clientX)); const up = () => { el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); };
+      el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); });
+    el.addEventListener('keydown', e => { const d = (e.key === 'ArrowRight' || e.key === 'ArrowUp') ? .05 : (e.key === 'ArrowLeft' || e.key === 'ArrowDown') ? -.05 : 0;
+      if (d) { e.preventDefault(); apply((k === 'cut' ? state.cut : state.verb) + d); } });
+  });
   updateCaption();
 
   // --- ciclo principale (30 fotogrammi al secondo) ---
@@ -1123,7 +1174,7 @@
     if (!reduce && !mode && now - lastTouch > 2500) { target.yaw += Math.sin(t * .4) * .0009; }
     const before = view.yaw + view.pitch;
     view.yaw = lerp(view.yaw, target.yaw, .25); view.pitch = lerp(view.pitch, target.pitch, .25);
-    if (Math.abs(view.yaw + view.pitch - before) > 1e-4 || level > .005 || pressed.size) dirty = true;
+    if (Math.abs(view.yaw + view.pitch - before) > 1e-4 || level > .005 || pressed.size || now < flash.until + 100) dirty = true;
     if (dirty) { renderSynth(t); dirty = false; }
     const T1 = performance.now(); drawBg(reduce ? 0 : t); synth.dataset.bgms = (performance.now() - T1).toFixed(1);
   };
