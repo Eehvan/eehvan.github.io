@@ -602,6 +602,7 @@
   .c-mint { color: #7fd1a6; }
   .c-gold { color: #ffd27a; text-shadow: 0 0 6px rgba(255,200,90,.6); }
   .c-sky { color: #dfe6ff; text-shadow: 0 0 6px rgba(190,205,255,.6); }
+  .c-red { color: #ff4a4a; text-shadow: 0 0 6px rgba(255,60,60,.8); }
   .c-leaf { color: #7fd6a2; text-shadow: 0 0 4px rgba(60,160,110,.5); }
   /* tinte dell'atmosfera: calda col sole, notturna con la luna */
   #moodSun, #moodMoon { position: fixed; inset: 0; pointer-events: none; }
@@ -617,6 +618,17 @@
   #moodFlash { opacity: var(--flash, 0); mix-blend-mode: screen; background: radial-gradient(circle at 50% 20%, rgba(230,230,255,.45), rgba(230,230,255,.1) 70%); }
   @media (prefers-reduced-motion: reduce) { #moodFlash { display: none; } }
   #moodSpiral { opacity: var(--spiral, 0); mix-blend-mode: screen; background: radial-gradient(circle at 50% 30%, rgba(190,150,255,.35), rgba(190,150,255,0) 45%); }
+  #moodLamp { opacity: var(--lamp, 0); mix-blend-mode: multiply; background: linear-gradient(180deg, rgba(60,40,90,.6), rgba(80,50,100,.35)); }
+  #moodSearch { opacity: var(--search, 0); mix-blend-mode: multiply; background: rgba(25,25,45,.6); }
+  #moodCity { opacity: var(--city, 0); mix-blend-mode: multiply; background: linear-gradient(180deg, rgba(20,25,60,.65), rgba(60,40,80,.35)); }
+  #moodFire { opacity: var(--fire, 0); mix-blend-mode: screen; background: linear-gradient(0deg, rgba(255,120,40,.45), rgba(255,80,40,0) 45%); }
+  #moodEclipse { opacity: var(--eclipse, 0); mix-blend-mode: multiply; background: rgba(20,18,30,.65); }
+  #moodPlanet { opacity: var(--planet, 0); mix-blend-mode: multiply; background: linear-gradient(180deg, rgba(40,30,80,.55), rgba(70,40,90,.3)); }
+  #moodEyes { opacity: var(--eyes, 0); mix-blend-mode: multiply; background: rgba(15,8,10,.7); }
+  #moodStars { opacity: var(--stars, 0); mix-blend-mode: multiply; background: linear-gradient(180deg, rgba(15,20,55,.65), rgba(40,30,70,.3)); }
+  #moodRainbow { opacity: var(--rainbow, 0); mix-blend-mode: screen; background: linear-gradient(180deg, rgba(200,230,255,.25), rgba(255,255,255,0) 60%); }
+  #moodLeaves { opacity: var(--leaves, 0); mix-blend-mode: soft-light; background: linear-gradient(180deg, rgba(255,160,60,.6), rgba(160,80,40,.4)); }
+  body.glitching #bgAscii { transform: translateX(2px); filter: hue-rotate(40deg); }
   #moodFly { opacity: var(--fly, 0); mix-blend-mode: multiply; background: linear-gradient(180deg, rgba(40,40,70,.45), rgba(40,40,70,.15)); }
   #moodMoon { background: linear-gradient(180deg, rgba(18,16,48,.62), rgba(30,22,60,.35) 60%, rgba(13,10,11,.2)); mix-blend-mode: multiply; opacity: var(--moon, 0); }
 
@@ -624,6 +636,10 @@
   #synth .stage { position: relative; touch-action: none; cursor: grab; }
   #synth .stage.dragging { cursor: grabbing; }
   #synth .stage .ascii-layer { line-height: 1; }
+  .toast { position: fixed; left: 50%; bottom: 66px; translate: -50% 10px; z-index: 6000; opacity: 0; pointer-events: none;
+    background: var(--ink); color: var(--blush); border: 2px solid var(--blush); border-radius: 8px; padding: 8px 14px; font-weight: 700; font-size: .85rem;
+    box-shadow: 4px 4px 0 rgba(13,10,11,.5); transition: opacity .3s, translate .3s; max-width: calc(100vw - 24px); text-align: center; }
+  .toast.on { opacity: 1; translate: -50% 0; }
   #synth .caption { text-align: center; font-size: .75rem; color: rgba(255,255,255,.8); text-shadow: 0 1px 3px rgba(0,0,0,.7); margin-top: 2px; }
   #synth .controls { display: flex; flex-wrap: wrap; justify-content: center; row-gap: 0; column-gap: 1.6em; max-width: 100vw; box-sizing: border-box; padding: 0 8px; margin-top: 6px; font-weight: 700; font-size: .85rem; white-space: pre; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.7); }
   #synth .ctl { cursor: pointer; touch-action: none; padding: 4px 2px; border-radius: 4px; user-select: none; -webkit-user-select: none; }
@@ -654,7 +670,7 @@
   };
 
   // crea un gruppo di <pre>, uno per colore
-  const COLORS = ['ink', 'dim', 'white', 'rose', 'petal', 'mint', 'gold', 'sky', 'leaf'];
+  const COLORS = ['ink', 'dim', 'white', 'rose', 'petal', 'mint', 'gold', 'sky', 'leaf', 'red'];
   const makeLayers = parent => {
     const L = {};
     COLORS.forEach(c => { const p = document.createElement('pre'); p.className = 'ascii-layer c-' + c; p.setAttribute('aria-hidden', 'true'); parent.appendChild(p); L[c] = p; });
@@ -715,19 +731,22 @@
   const voices = {};
   const pressed = new Set();
   let dirty = true;
-  const noteOn = n => {
+  const noteOn = (n, vel = .8) => {
     initAudio(); if (ac.state === 'suspended') ac.resume();
     if (voices[n]) return;
+    lastNoteTime = performance.now(); logNote(n);
     const o = ac.createOscillator(), o2 = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
     o.type = o2.type = TYPES[WAVES[state.wave]]; const f = 440 * Math.pow(2, (n - 69) / 12);
     o.frequency.value = f; o2.frequency.value = f * 1.004;
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.5, t + .01); g.gain.setTargetAtTime(.32, t + .01, .25);
+    const peak = .5 * (.35 + .65 * vel);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + .01); g.gain.setTargetAtTime(peak * .64, t + .01, .25);
     o.connect(g); o2.connect(g); g.connect(filter); o.start(); o2.start();
-    voices[n] = { o, o2, g }; pressed.add(n); dirty = true; chordCheck(); growPlant(n);
+    voices[n] = { o, o2, g }; pressed.add(n); dirty = true; clearTimeout(chordTimer); chordTimer = setTimeout(() => chordCheck(false), 110); growPlant(n);
     if (synthBox && !reduce) {
-      const u = (n - BASE) / Math.max(1, COUNT - 1);
+      const u = Math.min(1, Math.max(0, (n - BASE) / Math.max(1, COUNT - 1)));
       const sx0 = synthBox.x0 + (synthBox.x1 - synthBox.x0) * (.2 + .7 * u);
-      if (sparks.length < (mob ? 24 : 50)) for (let i = 0; i < (mob ? 3 : 6); i++) sparks.push({ x: sx0 + (Math.random() - .5) * 6, y: synthBox.y0 + 1, vx: (Math.random() - .5) * .5, vy: -.35 - Math.random() * .6, life: 1, c: ['petal', 'white', 'mint', 'rose'][i % 4] });
+      const gl = performance.now() < glissUntil;
+      if (sparks.length < (mob ? 24 : 50) * (gl ? 2 : 1)) for (let i = 0; i < (gl ? (mob ? 5 : 8) : (mob ? 3 : 6)); i++) sparks.push({ x: sx0 + (Math.random() - .5) * 6, y: synthBox.y0 + 1, vx: (Math.random() - .5) * .5, vy: -.35 - Math.random() * .6, life: 1, c: gl ? ['red', 'gold', 'mint', 'sky', 'petal'][(n + i) % 5] : ['petal', 'white', 'mint', 'rose'][i % 4] });
     }
   };
   const noteOff = n => {
@@ -746,7 +765,7 @@
   const moodSun = document.createElement('div'); moodSun.id = 'moodSun'; bgWrap.before(moodSun);
   const moodMist = document.createElement('div'); moodMist.id = 'moodMist'; bgWrap.before(moodMist);
   const moodAur = document.createElement('div'); moodAur.id = 'moodAur'; bgWrap.before(moodAur);
-  ['Dusk', 'Rain', 'Storm', 'Spiral', 'Fly', 'Flash'].forEach(n => { const d = document.createElement('div'); d.id = 'mood' + n; d.className = 'moodTint'; bgWrap.before(d); });
+  ['Dusk', 'Rain', 'Storm', 'Spiral', 'Fly', 'Flash', 'Lamp', 'Search', 'City', 'Fire', 'Eclipse', 'Planet', 'Eyes', 'Stars', 'Rainbow', 'Leaves'].forEach(n => { const d = document.createElement('div'); d.id = 'mood' + n; d.className = 'moodTint'; bgWrap.before(d); });
   const BG = makeLayers(bgWrap);
   let bgCols, bgRows, bgChars, bgColor, bgFs, bgCw, dither;
   const bgSize = () => {
@@ -761,34 +780,58 @@
   let mx = .5; addEventListener('pointermove', e => mx = e.clientX / innerWidth);
   const sparks = []; let synthBox = null;
   const rings = [], drops = [], ripples = [], flies = [], shooting = []; let bolt = null, flashV = 0, nextBolt = 0;
+  const leavesP = [], streaks = [], bubbles = [], rockets = [], burst = []; let glitchT = 0, fireHeat = null;
+  let lastNoteTime = performance.now();
+  const noteLog = [];            // ultime note suonate (per glissando e scala)
+  const chordLog = [];           // ultimi accordi riconosciuti (per il II-V-I)
 
   // ---------- eventi: accordi, piantine, uccelli, comete ----------
   const mood = { chord: '', chordLife: 0, kind: '' };
-  ['sun', 'moon', 'mount', 'aur', 'star', 'dusk', 'rain', 'storm', 'spiral', 'fly'].forEach(k => { mood[k] = 0; mood[k + 'T'] = 0; });
+  ['sun', 'moon', 'mount', 'aur', 'star', 'dusk', 'rain', 'storm', 'spiral', 'fly', 'lamp', 'search', 'rainbow', 'leaves', 'wind', 'bubbles', 'city', 'fire', 'eclipse', 'planet', 'eyes', 'stars', 'night'].forEach(k => { mood[k] = 0; mood[k + 'T'] = 0; });
   const CHORD_NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
-  const MOODS = ['sun', 'moon', 'mount', 'aur', 'star', 'dusk', 'rain', 'storm', 'spiral', 'fly'];
+  const MOODS = ['sun', 'moon', 'mount', 'aur', 'star', 'dusk', 'rain', 'storm', 'spiral', 'fly', 'lamp', 'search', 'rainbow', 'leaves', 'wind', 'bubbles', 'city', 'fire', 'eclipse', 'planet', 'eyes', 'stars', 'night'];
   const setMood = (m, name) => { MOODS.forEach(k => mood[k + 'T'] = k === m ? 1 : 0); mood.chord = name; mood.chordLife = 1; mood.kind = m; };
-  let lastPower = 0;
+  let lastPower = 0, lastEcho = 0, lastGlitch = 0, chordTimer = 0;
+  const clearMoods = () => MOODS.forEach(k => mood[k + 'T'] = 0);
+  const label = (name, kind) => { mood.chord = name; mood.chordLife = 1; mood.kind = kind; };
   function chordCheck(release) {
     const notes = [...pressed].sort((a, b) => a - b);
     const pcs = [...new Set(notes.map(n => n % 12))];
-    // accordo di potenza: due note a distanza di quinta
+    const now = performance.now();
+    // due note uguali a distanza di ottava: eco
+    if (pcs.length === 1 && notes.length >= 2) {
+      if (release) { clearMoods(); return; }
+      if (now - lastEcho > 500) { lastEcho = now; [0, -7, -14].forEach(r => rings.push({ r, life: 1, echo: true })); }
+      clearMoods(); label(CHORD_NAMES[pcs[0]] + ' octave', 'echo'); return;
+    }
     if (pcs.length === 2) {
       const [a, b] = pcs, iv = (b - a + 12) % 12;
-      if (iv === 7 || iv === 5) {
+      if (release) { clearMoods(); return; }
+      if (iv === 7 || iv === 5) {                                       // quinta: accordo di potenza
         const root = iv === 7 ? a : b;
-        if (release) { MOODS.forEach(k => mood[k + 'T'] = 0); return; }
-        if (performance.now() - lastPower > 500) { lastPower = performance.now(); rings.push({ r: 0, life: 1 }); }
-        MOODS.forEach(k => mood[k + 'T'] = 0); mood.chord = CHORD_NAMES[root] + '5'; mood.chordLife = 1; mood.kind = 'power';
-        return;
+        if (now - lastPower > 500) { lastPower = now; rings.push({ r: 0, life: 1 }); }
+        clearMoods(); label(CHORD_NAMES[root] + '5', 'power'); return;
       }
+      if (iv === 6) { setMood('eyes', 'tritone'); return; }               // tritono: occhi rossi
+      clearMoods(); return;
     }
-    if (pcs.length < 3) { MOODS.forEach(k => mood[k + 'T'] = 0); return; }
+    if (pcs.length < 3) { clearMoods(); return; }
     const test = r => {
       const has = i => pcs.includes((r + i) % 12), N = CHORD_NAMES[r];
+      if (has(4) && has(7) && has(10) && has(3)) return ['fire', N + '7#9'];
+      if (has(4) && has(7) && has(10) && has(1)) return ['eclipse', N + '7b9'];
+      if (has(4) && has(7) && has(11) && has(6)) return ['planet', N + 'maj7#11'];
+      if (has(4) && has(7) && has(11) && has(2)) return ['bubbles', N + 'maj9'];
+      if (has(3) && has(7) && has(10) && has(2)) return ['city', N + 'm9'];
+      if (has(4) && has(7) && has(10) && has(2)) return ['fly', N + '9'];
+      if (has(3) && has(6) && has(10)) return ['lamp', N + 'm7b5'];
+      if (has(3) && has(7) && has(11)) return ['search', N + 'm(maj7)'];
       if (has(4) && has(7) && has(11)) return ['dusk', N + 'maj7'];
-      if (has(4) && has(7) && has(10)) return has(2) ? ['fly', N + '9'] : ['star', N + '7'];
+      if (has(5) && has(7) && has(10)) return ['wind', N + '7sus4'];
+      if (has(4) && has(7) && has(10)) return ['star', N + '7'];
       if (has(3) && has(7) && has(10)) return ['rain', N + 'm7'];
+      if (has(4) && has(7) && has(9)) return ['rainbow', N + '6'];
+      if (has(3) && has(7) && has(9)) return ['leaves', N + 'm6'];
       if (has(2) && has(4) && has(7)) return ['fly', N + 'add9'];
       if (has(3) && has(6) && !has(7)) return ['storm', N + (has(9) ? 'dim7' : 'dim')];
       if (has(4) && has(8) && !has(7)) return ['spiral', N + 'aug'];
@@ -796,11 +839,46 @@
       if (has(3) && has(7)) return ['moon', N + ' minor'];
       if (has(2) && has(7)) return ['mount', N + 'sus2'];
       if (has(5) && has(7)) return ['aur', N + 'sus4'];
+      if (has(5) && has(10) && pcs.length === 3) return ['stars', N + ' quartal'];
       return null;
     };
     const res = test(notes[0] % 12) || pcs.map(test).find(Boolean);
-    if (res && (!release || res[0] === mood.kind)) setMood(res[0], release ? mood.chord : res[1]); else MOODS.forEach(k => mood[k + 'T'] = 0);
+    if (res && (!release || res[0] === mood.kind)) {
+      setMood(res[0], release ? mood.chord : res[1]);
+      if (!release) { chordLog.push({ kind: res[0], root: CHORD_NAMES.indexOf(res[1].replace(/[^A-G#].*$/, '')), t: now }); if (chordLog.length > 4) chordLog.shift(); checkTwoFiveOne(); }
+      return;
+    }
+    // cluster: tre semitoni vicini, senza un accordo riconosciuto
+    if (!release && pcs.some(x => pcs.includes((x + 1) % 12) && pcs.includes((x + 2) % 12))) {
+      if (now - lastGlitch > 400) { lastGlitch = now; glitchT = 14; }
+      clearMoods(); label('cluster', 'glitch'); return;
+    }
+    clearMoods();
   }
+  // II-V-I: m7 -> 7 una quarta sopra -> maj7 una quarta sopra = fuochi d'artificio
+  function checkTwoFiveOne() {
+    const L = chordLog.slice(-3);
+    if (L.length < 3 || L[2].t - L[0].t > 12000) return;
+    const [ii, v, i] = L;
+    if (ii.kind === 'rain' && v.kind === 'star' && (i.kind === 'dusk' || i.kind === 'sun') && (ii.root + 5) % 12 === v.root && (v.root + 5) % 12 === i.root) {
+      for (let k = 0; k < 3; k++) setTimeout(() => rockets.push({ x: bgCols * (.2 + Math.random() * .6), y: Math.floor((innerHeight - 52) / bgFs) - 2, vy: -(mob ? .8 : 1.2) - Math.random() * .4, top: (mob ? .3 : .15) + Math.random() * .2 }), k * 450);
+      chordLog.length = 0;
+    }
+  }
+  // glissando e scala maggiore
+  let glissUntil = 0;
+  function logNote(n) {
+    const now = performance.now();
+    noteLog.push({ n, t: now }); if (noteLog.length > 10) noteLog.shift();
+    const recent = noteLog.filter(x => now - x.t < 700);
+    if (recent.length >= 6 && recent.every((x, i) => i === 0 || Math.abs(x.n - recent[i - 1].n) <= 2 && x.n !== recent[i - 1].n)) glissUntil = now + 900;
+    const last8 = noteLog.slice(-8);
+    if (last8.length === 8 && now - last8[0].t < 8000) {
+      const steps = last8.slice(1).map((x, i) => x.n - last8[i].n).join(',');
+      if (steps === '2,2,1,2,2,2,1') { plants.forEach(p => p.g = 1); bloomUntil = now + 2500; label(CHORD_NAMES[last8[0].n % 12] + ' major scale', 'sun'); noteLog.length = 0; }
+    }
+  }
+  let bloomUntil = 0;
   const plants = [];
   const growPlant = n => {
     if (!plants.length) return;
@@ -834,6 +912,7 @@
   const drawBg = t => {
     const C = bgCols, R = bgRows, aspect = bgFs / bgCw;      // le celle sono più alte che larghe
     bgChars.fill(' '); bgColor.fill(0);
+    const nowS = performance.now() / 1000, dtS = Math.min(.25, Math.max(.001, nowS - (drawBg.lastT ?? nowS - .033))); drawBg.lastT = nowS;   // anche con "riduci movimento"
     const focus = Math.min(1, Math.max(...MOODS.map(k => mood[k])) * 1.15);
     document.body.style.setProperty('--focus', focus.toFixed(3));
     const keep = (x, y) => dither[((y % R + R) % R) * C + ((x % C + C) % C)] >= focus * .97;   // dissolve cella per cella
@@ -862,7 +941,7 @@
       }
     }
     // sfere ombreggiate
-    const astro = Math.max(mood.sun, mood.moon, mood.storm, mood.spiral * .6);
+    const astro = Math.max(mood.sun, mood.moon, mood.night, mood.storm, mood.spiral * .6, mood.eclipse, mood.planet, mood.eyes, mood.dusk * .0);
     orbs.forEach((o, i) => {
       const cx = (o.x + Math.sin(t * .3 * o.s + i) * .01) * C, cy = (o.y + Math.cos(t * .4 * o.s + i * 2) * .02) * R;
       const rr = o.r * Math.min(C, R * aspect);
@@ -931,11 +1010,13 @@
       });
     }
     // sole e luna: compaiono con gli accordi e svaniscono piano quando li lasci
+    if (!pressed.size && performance.now() - lastNoteTime > 30000 && !MOODS.some(k => k !== 'night' && mood[k + 'T'])) mood.nightT = 1;
     const anyT = MOODS.some(k => mood[k + 'T']);
     MOODS.forEach(k => {
       const T = mood[k + 'T'];
-      // dissolvenza incrociata morbida (~1,5 s) quando cambi accordo; svanisce più lentamente quando smetti
-      mood[k] += (T - mood[k]) * (T > mood[k] ? .055 : anyT ? .06 : .022);
+      // dissolvenza a tempo (uguale su ogni dispositivo): entra in ~1,2 s, lascia posto in ~1 s, svanisce in ~3 s quando smetti
+      const rate = T > mood[k] ? 1.9 : anyT ? 2.4 : .75;
+      mood[k] += (T - mood[k]) * (1 - Math.exp(-rate * dtS));
       document.body.style.setProperty('--' + k, mood[k].toFixed(3));
     });
     let skyTop = 0, skyBot = R * .55;
@@ -967,20 +1048,22 @@
         put(x, y, d2 > .82 ? 'o' : lit > .7 ? '@' : lit > .45 ? '#' : '*', 'gold');
       }
     }
-    if (mood.moon > .02) {
+    const moonV = Math.max(mood.moon, mood.night * .9);
+    document.body.style.setProperty('--moon', moonV.toFixed(3));
+    if (moonV > .02) {
       // stelle
       for (let i = 0; i < 70; i++) {
         const sx = Math.floor((dither[i * 97 % dither.length] * 1.7 % 1) * C), sy = Math.floor(dither[i * 53 % dither.length] * R * .55);
         const tw = Math.sin(t * 3 + i * 2.1) * .5 + .5;
-        if (tw * mood.moon > .35) put(sx, sy, tw > .85 ? '*' : tw > .6 ? '+' : '.', 'sky');
+        if (tw * moonV > .35) put(sx, sy, tw > .85 ? '*' : tw > .6 ? '+' : '.', 'sky');
       }
-      const rr = skyR * (.7 + .3 * mood.moon);
+      const rr = skyR * (.7 + .3 * moonV);
       for (let y = Math.floor(skyY - rr); y <= skyY + rr; y++) for (let x = Math.floor(skyX - rr * aspect); x <= skyX + rr * aspect; x++) {
         const dx = (x - skyX) / (rr * aspect), dy = (y - skyY) / rr;
         const ex = dx - .45, ey = dy + .18;                                    // la parte in ombra della falce
         if (dx * dx + dy * dy > 1 || ex * ex + ey * ey < .78) continue;
         const kk = ((y % R + R) % R) * C + ((x % C + C) % C);
-        if (dither[kk] > mood.moon * 1.6) continue;
+        if (dither[kk] > moonV * 1.6) continue;
         put(x, y, Math.abs(dx * dx + dy * dy - 1) < .22 ? '(' : '@', 'sky');
       }
     }
@@ -1090,7 +1173,7 @@
       bolt.pts.forEach(([x, y], i) => { const nx = i < bolt.pts.length - 1 ? bolt.pts[i + 1][0] : x; put(x, y, nx > x ? '\\' : nx < x ? '/' : '|', bolt.life > 3 ? 'white' : 'gold'); });
       if (--bolt.life <= 0) bolt = null;
     }
-    flashV *= .9; document.body.style.setProperty('--flash', flashV.toFixed(3));
+    flashV *= Math.exp(-3.2 * dtS); document.body.style.setProperty('--flash', flashV.toFixed(3));
     // aumentato: spirale che gira lentamente
     if (mood.spiral > .02) {
       const cx = C * .5, cy = mob ? skyMid : R * .3, cols = ['sky', 'petal', 'mint'];
@@ -1110,25 +1193,192 @@
     }
     // accordo di potenza: onda d'urto che parte dal synth
     for (let i = rings.length - 1; i >= 0; i--) {
-      const ring = rings[i]; ring.r += mob ? 1.4 : 2.2;
+      const ring = rings[i]; ring.r += ring.echo ? (mob ? .9 : 1.4) : (mob ? 1.4 : 2.2); if (ring.r < 0) continue;
       const cx = synthBox ? (synthBox.x0 + synthBox.x1) / 2 : C / 2, cy = synthBox ? (synthBox.y0 + synthBox.y1) / 2 : R * .7;
       const steps = Math.max(24, Math.round(ring.r * 4));
       for (let k = 0; k < steps; k++) {
         const a2 = k / steps * Math.PI * 2, x = Math.round(cx + Math.cos(a2) * ring.r), y = Math.round(cy + Math.sin(a2) * ring.r / aspect);
-        if (k % 2 === 0) put(x, y, ring.r < C * .25 ? '*' : 'o', ring.r < C * .25 ? 'white' : 'rose');
+        if (k % 2 === 0) { if (ring.echo) { if (k % 4 === 0) put(x, y, '.', 'sky'); } else put(x, y, ring.r < C * .25 ? '*' : 'o', ring.r < C * .25 ? 'white' : 'rose'); }
       }
-      if (ring.r > Math.max(C, R * aspect)) rings.splice(i, 1);
+      if (ring.r > (ring.echo ? Math.max(C, R * aspect) * .6 : Math.max(C, R * aspect))) rings.splice(i, 1);
+    }
+    const horiz = mob ? skyBot : R * .64;
+    const H = (i, j) => { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return v - Math.floor(v); };
+    // m7b5: nebbia viola e un lampione che tremola
+    if (mood.lamp > .02) {
+      const v = mood.lamp, lx = Math.round(C * (mob ? .1 : .3)), topY = Math.round(mob ? skyTop + 1 : R * .28);
+      const on = (Math.sin(t * 13) + Math.sin(t * 7.3) + Math.sin(t * 2.1)) > -1.2 ? 1 : .15;
+      for (let y = topY + 2; y <= ground; y++) if (fadeIn(lx, y, v * 1.5)) put(lx, y, '|', 'ink');
+      put(lx - 1, topY, '[', 'ink'); put(lx, topY, '=', 'ink'); put(lx + 1, topY, ']', 'ink'); put(lx, topY + 1, on > .5 ? '@' : 'o', on > .5 ? 'gold' : 'dim');
+      if (on > .5) for (let y = topY + 2; y <= ground; y++) { const w = (y - topY) * .45 * aspect * .5; for (let x = Math.floor(lx - w); x <= lx + w; x++) if (fadeIn(x, y, v * .35 * (1 - (y - topY) / (ground - topY + 1)))) put(x, y, '.', 'gold'); }
+      for (let y = Math.floor(horiz - (mob ? 2 : R * .1)); y <= ground; y++) for (let x = 0; x < C; x++) { const d = (Math.sin(x * .07 + t * .4 + y * .8) * .5 + .5) * v * .4; if (fadeIn(x, y, d)) put(x, y, '~', 'petal'); }
+    }
+    // m(maj7): riflettori che si incrociano
+    if (mood.search > .02) {
+      const v = mood.search;
+      [.18, .5, .82].forEach((bx, i) => {
+        const ang = -Math.PI / 2 + .55 * Math.sin(t * .55 + i * 2.1), len = mob ? ground - skyTop : R * .85;
+        for (let d = 0; d < len; d += .5) {
+          const w = 1 + d * .12;
+          for (let o = -w; o <= w; o += 1) {
+            const x = Math.round(C * bx + Math.cos(ang) * d * aspect + Math.cos(ang + Math.PI / 2) * o), y = Math.round(ground + Math.sin(ang) * d);
+            if (fadeIn(x, y, v * (1 - d / len) * 1.1)) put(x, y, Math.abs(o) < w * .3 ? '|' : Math.abs(o) < w * .7 ? ':' : '.', 'white');
+          }
+        }
+      });
+    }
+    // 6: arcobaleno che si disegna da sinistra a destra
+    if (mood.rainbow > .02) {
+      const v = mood.rainbow, cx = C * .5, cy = horiz, rOut = mob ? skyH * .95 : R * .42, th = mob ? 1 : 1.6;
+      const cols = ['red', 'gold', 'mint', 'sky', 'petal'];
+      for (let y = Math.floor(cy - rOut); y < cy; y++) for (let x = 0; x < C; x++) {
+        const dx = (x - cx) / aspect, dy = y - cy, d = Math.hypot(dx, dy), band = Math.floor((rOut - d) / th);
+        if (band < 0 || band >= cols.length) continue;
+        const ang = Math.atan2(-dy, -dx);                                 // 0 a sinistra, PI a destra
+        if (ang > v * Math.PI * 1.05) continue;
+        put(x, y, '#', cols[band]);
+      }
+    }
+    // m6: foglie d'autunno
+    if (mood.leaves > .05 && !reduce && leavesP.length < (mob ? 14 : 34) * mood.leaves && Math.random() < .6) leavesP.push({ x: Math.random() * C, y: mob ? skyTop : 0, ph: Math.random() * 6, vy: .2 + Math.random() * .25 });
+    for (let i = leavesP.length - 1; i >= 0; i--) {
+      const L = leavesP[i]; L.y += L.vy; L.x += Math.sin(t * 1.3 + L.ph) * .4;
+      if (L.y > ground) { leavesP.splice(i, 1); continue; }
+      const lx = Math.round(L.x), ly = Math.round(L.y), fl = Math.floor(t * 3 + L.ph) % 2;
+      put(lx, ly, fl ? '@' : '&', ['gold', 'red', 'gold'][Math.floor(L.ph) % 3]); put(lx + (fl ? 1 : -1), ly, fl ? '>' : '<', 'gold');
+    }
+    if (mood.leaves < .05) leavesP.length = Math.floor(leavesP.length * .95);
+    // 7sus4: raffiche di vento
+    if (mood.wind > .05 && !reduce && streaks.length < (mob ? 9 : 24) * mood.wind && Math.random() < .5) streaks.push({ x: -20, y: (mob ? skyTop : 0) + Math.random() * ((mob ? skyH : R * .75)), len: 10 + Math.random() * 16, v: 1.8 + Math.random() * 1.8 });
+    for (let i = streaks.length - 1; i >= 0; i--) {
+      const st = streaks[i]; st.x += st.v;
+      if (st.x - st.len > C) { streaks.splice(i, 1); continue; }
+      for (let k = 0; k < st.len; k++) put(Math.round(st.x - k), Math.round(st.y + Math.sin((st.x - k) * .15) * .6), k < 3 ? '~' : k < st.len * .7 ? '-' : '.', 'white');
+    }
+    // maj9: bolle di sapone
+    if (mood.bubbles > .05 && !reduce && bubbles.length < (mob ? 12 : 28) * mood.bubbles && Math.random() < .45) bubbles.push({ x: Math.random() * C, y: ground, ph: Math.random() * 6, big: Math.random() < .4, pop: 0 });
+    for (let i = bubbles.length - 1; i >= 0; i--) {
+      const B = bubbles[i];
+      if (B.pop) { put(Math.round(B.x), Math.round(B.y), '*', 'white'); if (++B.pop > 4) bubbles.splice(i, 1); continue; }
+      B.y -= .3; B.x += Math.sin(t * 2 + B.ph) * .25;
+      if (B.y < (mob ? skyTop : R * .1) || Math.random() < .004) B.pop = 1;
+      if (B.big) { put(Math.round(B.x) - 1, Math.round(B.y), '(', 'white'); put(Math.round(B.x), Math.round(B.y), "'", 'sky'); put(Math.round(B.x) + 1, Math.round(B.y), ')', 'white'); }
+      else put(Math.round(B.x), Math.round(B.y), 'O', 'white');
+    }
+    if (mood.bubbles < .05) bubbles.forEach(B => B.pop = B.pop || 1);
+    // m9: skyline della città con le finestre accese
+    if (mood.city > .02) {
+      const v = Math.min(1, mood.city * 1.2), base = Math.round(horiz) + (mob ? 0 : 2);
+      let x = 0, bi = 0;
+      while (x < C) {
+        const w = 4 + Math.floor(H(bi, 1) * 7), h = Math.round((mob ? skyH * .9 : R * .3) * (.3 + .7 * H(bi, 2)) * v);
+        for (let y = base - h; y <= base; y++) for (let xx = x; xx < Math.min(C, x + w); xx++) {
+          const edge = xx === x || xx === x + w - 1, roof = y === base - h;
+          if (roof) put(xx, y, '_', 'ink');
+          else if (edge) put(xx, y, '|', 'ink');
+          else if ((xx - x) % 2 === 1 && (base - y) % 2 === 1) put(xx, y, H(bi * 31 + xx, y + Math.floor(t * .3 + bi)) > .5 ? '#' : '.', H(bi * 31 + xx, y + Math.floor(t * .3 + bi)) > .5 ? 'gold' : 'dim');
+        }
+        x += w + (H(bi, 3) < .3 ? 1 : 0); bi++;
+      }
+    }
+    // 7#9: fiamme che salgono dal basso
+    if (mood.fire > .02) {
+      const FH = mob ? 9 : 15, W = C;
+      if (!fireHeat || fireHeat.length !== W * FH) fireHeat = new Float32Array(W * FH);
+      for (let x = 0; x < W; x++) fireHeat[(FH - 1) * W + x] = (.55 + .45 * Math.random()) * mood.fire;
+      for (let y = 0; y < FH - 1; y++) for (let x = 0; x < W; x++) {
+        const src = fireHeat[(y + 1) * W + Math.min(W - 1, Math.max(0, x + Math.round(Math.random() * 2 - 1)))];
+        fireHeat[y * W + x] = Math.max(0, src - Math.random() * .09);
+      }
+      for (let y = 0; y < FH; y++) for (let x = 0; x < W; x++) {
+        const h = fireHeat[y * W + x]; if (h < .12) continue;
+        put(x, ground - FH + 1 + y, h > .75 ? '@' : h > .5 ? '#' : h > .3 ? '*' : '.', h > .6 ? 'gold' : h > .35 ? 'red' : 'rose');
+      }
+    } else fireHeat = null;
+    // 7b9: eclissi, il disco scuro con l'anello di luce
+    if (mood.eclipse > .02) {
+      const v = mood.eclipse, rr = skyR;
+      for (let y = Math.floor(skyY - rr * 1.4); y <= skyY + rr * 1.4; y++) for (let x = Math.floor(skyX - rr * 1.4 * aspect); x <= skyX + rr * 1.4 * aspect; x++) {
+        const dx = (x - skyX) / (rr * aspect), dy = (y - skyY) / rr, d = Math.hypot(dx, dy);
+        if (!fadeIn(x, y, v * 1.4)) continue;
+        if (d < .92) put(x, y, '@', 'ink');
+        else if (d < 1.08) put(x, y, '#', 'white');
+        else if (d < 1.4 && dither[((y % R + R) % R) * C + ((x % C + C) % C)] < (1.4 - d) * 1.6) put(x, y, (Math.atan2(dy, dx) * 5 + t) % 1 < .5 ? '*' : '.', 'gold');
+      }
+    }
+    // maj7#11: pianeta con gli anelli
+    if (mood.planet > .02) {
+      const v = mood.planet, rr = skyR * .8, tilt = -.35;
+      const ring = front => { for (let a2 = 0; a2 < Math.PI * 2; a2 += .02) {
+        const sa = Math.sin(a2); if ((sa > 0) !== front) continue;
+        const rx = Math.cos(a2) * rr * 2, ry = sa * rr * .45;
+        const x = Math.round(skyX + (rx * Math.cos(tilt) - ry * Math.sin(tilt)) * aspect), y = Math.round(skyY + rx * Math.sin(tilt) + ry * Math.cos(tilt));
+        if (fadeIn(x, y, v * 1.4)) put(x, y, (a2 * 6 + t * 2) % 1 < .5 ? '=' : '-', 'gold');
+      } };
+      ring(false);
+      for (let y = Math.floor(skyY - rr); y <= skyY + rr; y++) for (let x = Math.floor(skyX - rr * aspect); x <= skyX + rr * aspect; x++) {
+        const dx = (x - skyX) / (rr * aspect), dy = (y - skyY) / rr, d2 = dx * dx + dy * dy;
+        if (d2 > 1 || !fadeIn(x, y, v * 1.4)) continue;
+        const lum = Math.max(0, -.5 * dx - .5 * dy + .7 * Math.sqrt(1 - d2)), band = Math.floor((dy + 1) * 4) % 2;
+        put(x, y, RAMP[Math.min(RAMP.length - 1, 1 + Math.floor(lum * (RAMP.length - 2)))], band ? 'petal' : 'sky');
+      }
+      ring(true);
+    }
+    // tritono: due occhi rossi grandi che guardano il mouse e sbattono le palpebre
+    if (mood.eyes > .05) {
+      const ey = Math.round(skyY), blink = (t % 3.2) < .15, look = Math.round((mx - .5) * 2);
+      const open = [' .---. ', '(     )', " '---' "], shut = ['       ', '(-----)', '       '];
+      [-6, 6].forEach(o => {
+        const x0 = Math.round(skyX + o * (mob ? .9 : 1.3)) - 3;
+        (blink ? shut : open).forEach((row, ry) => row.split('').forEach((ch, i) => { if (ch !== ' ' && fadeIn(x0 + i, ey - 1 + ry, mood.eyes * 1.4)) put(x0 + i, ey - 1 + ry, ch, 'red'); }));
+        if (!blink) { put(x0 + 3 + look - 1, ey, '(', 'red'); put(x0 + 3 + look, ey, '@', 'red'); put(x0 + 3 + look + 1, ey, ')', 'red'); }
+      });
+    }
+    // accordo per quarte: costellazione che si collega
+    if (mood.stars > .02) {
+      const v = mood.stars, N = 9, pts = [];
+      for (let i = 0; i < N; i++) pts.push([Math.round(C * (.15 + .7 * H(i, 7))), Math.round((mob ? skyTop + skyH * .1 : R * .06) + (mob ? skyH * .8 : R * .4) * H(i, 9))]);
+      const shown = v * N;
+      pts.forEach(([x, y], i) => {
+        if (i >= shown) return;
+        if (i > 0 && i < shown - .5) { const [px, py] = pts[i - 1]; const n2 = Math.max(Math.abs(x - px), Math.abs(y - py)); for (let k = 1; k < n2; k++) put(Math.round(px + (x - px) * k / n2), Math.round(py + (y - py) * k / n2), k % 2 ? '-' : '.', 'sky'); }
+        put(x, y, Math.sin(t * 3 + i) > 0 ? '@' : '*', 'gold'); put(x - 1, y, '<', 'gold'); put(x + 1, y, '>', 'gold');
+      });
+    }
+    // II-V-I: fuochi d'artificio
+    for (let i = rockets.length - 1; i >= 0; i--) {
+      const rk = rockets[i]; rk.y += rk.vy; put(Math.round(rk.x), Math.round(rk.y), '|', 'gold'); put(Math.round(rk.x), Math.round(rk.y) + 1, '.', 'gold');
+      if (rk.y < R * rk.top) {
+        const col = ['red', 'gold', 'mint', 'sky', 'petal'][Math.floor(Math.random() * 5)];
+        for (let k = 0; k < (mob ? 14 : 26); k++) { const a2 = k / (mob ? 14 : 26) * Math.PI * 2, sp = .6 + Math.random() * .5; burst.push({ x: rk.x, y: rk.y, vx: Math.cos(a2) * sp * aspect * .6, vy: Math.sin(a2) * sp * .6, life: 1, col }); }
+        rockets.splice(i, 1);
+      }
+    }
+    for (let i = burst.length - 1; i >= 0; i--) {
+      const b2 = burst[i]; b2.x += b2.vx; b2.y += b2.vy; b2.vy += .03; b2.life -= .03;
+      if (b2.life <= 0) { burst.splice(i, 1); continue; }
+      put(Math.round(b2.x), Math.round(b2.y), b2.life > .6 ? '*' : b2.life > .3 ? '+' : '.', b2.col);
+    }
+    // cluster: un attimo di glitch
+    if (glitchT > 0) {
+      glitchT--;
+      const G = '#@%&$!?<>/\\|=+';
+      for (let n2 = 0; n2 < (mob ? 3 : 6); n2++) {
+        const gx = Math.floor(Math.random() * C), gy = Math.floor(Math.random() * R), gw = 4 + Math.floor(Math.random() * 18);
+        for (let x = gx; x < gx + gw; x++) put(x, gy, G[Math.floor(Math.random() * G.length)], COLORS[Math.floor(Math.random() * COLORS.length)]);
+      }
+      document.body.classList.toggle('glitching', glitchT > 0);
     }
     // nome dell'accordo sopra il synth
     if (mood.chordLife > 0 && synthBox) {
-      mood.chordLife -= MOODS.some(k => mood[k + 'T']) ? 0 : .012;
+      mood.chordLife -= MOODS.some(k => mood[k + 'T']) ? 0 : .36 * dtS;
       const label = '~ ' + mood.chord + ' ~', y = synthBox.y0 - 2, x0 = Math.round((synthBox.x0 + synthBox.x1) / 2 - label.length / 2);
       mood.labelIn = Math.min(1, (mood.labelIn || 0) + .08);
       if (mood.lastChord !== mood.chord) { mood.lastChord = mood.chord; mood.labelIn = 0; }
       if (mood.chordLife > .05) for (let i = 0; i < label.length; i++) {
         if (label[i] === ' ') continue;
         const rev = Math.abs(i - label.length / 2) / (label.length / 2);          // si compone dal centro verso i lati
-        if (rev <= mood.labelIn * 1.2 && dither[(y * C + x0 + i) % dither.length] < mood.chordLife * 1.3) put(x0 + i, y, label[i], { sun: 'gold', moon: 'sky', mount: 'white', aur: 'mint', star: 'gold', dusk: 'gold', rain: 'sky', storm: 'white', spiral: 'petal', fly: 'gold', power: 'rose' }[mood.kind] || 'white');
+        if (rev <= mood.labelIn * 1.2 && dither[(y * C + x0 + i) % dither.length] < mood.chordLife * 1.3) put(x0 + i, y, label[i], { sun: 'gold', moon: 'sky', mount: 'white', aur: 'mint', star: 'gold', dusk: 'gold', rain: 'sky', storm: 'white', spiral: 'petal', fly: 'gold', power: 'rose', lamp: 'gold', search: 'white', rainbow: 'gold', leaves: 'gold', wind: 'white', bubbles: 'sky', city: 'gold', fire: 'red', eclipse: 'white', planet: 'gold', eyes: 'red', stars: 'sky', echo: 'sky', glitch: 'red' }[mood.kind] || 'white');
       }
     }
     // uccelli e comete
@@ -1176,13 +1426,14 @@
       const hgt = Math.max(1, Math.round(p.g * p.h));
       for (let k = 0; k < hgt; k++) {
         const y = baseRow - k;
-        put(p.x, y, k === 0 ? '|' : (k % 2 ? '|' : '|'), 'leaf');
+        put(p.x + (mood.wind > .3 && k > hgt / 2 ? 1 : 0), y, mood.wind > .3 && k > 0 ? '/' : '|', 'leaf');
         if (k > 0 && k < hgt - (p.g > .7 ? 1 : 0) && (k + (p.side > 0 ? 0 : 1)) % 2) {
           if (p.side > 0) put(p.x + 1, y, '/', 'leaf'); else put(p.x - 1, y, '\\', 'leaf');
         }
         if (k > 1 && k % 3 === 0) { if (p.side > 0) put(p.x - 1, y, '\\', 'leaf'); else put(p.x + 1, y, '/', 'leaf'); }
       }
       const top = baseRow - hgt;
+      if (performance.now() < bloomUntil && Math.random() < .2) put(p.x + Math.round(Math.random() * 4 - 2), top - 1 - Math.round(Math.random() * 2), '*', 'gold');
       if (p.g > .9) { put(p.x, top, '@', p.flower); put(p.x - 1, top, '(', p.flower); put(p.x + 1, top, ')', p.flower); }
       else if (p.g > .65) put(p.x, top, 'o', p.flower);
       else put(p.x, top, ',', 'leaf');
@@ -1546,12 +1797,54 @@
   });
   addEventListener('keyup', e => { const i = KMAP.indexOf(e.key.toLowerCase()); if (i >= 0 && i < COUNT) noteOff(BASE + i); });
 
+  // ---------- tastiera MIDI (Chrome, Edge, Opera; Firefox con permesso) ----------
+  const toast = document.createElement('div'); toast.className = 'toast'; toast.setAttribute('role', 'status'); document.body.appendChild(toast);
+  let toastTimer = 0;
+  const showToast = (msg, ms = 3500) => { toast.textContent = msg; toast.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove('on'), ms); };
+  const midi = { access: null, names: [], sustain: false, held: new Set(), warned: false };
+  const midiSupported = !!navigator.requestMIDIAccess;
+  const onMidi = e => {
+    const [st, d1, d2] = e.data, cmd = st & 0xf0;
+    if (cmd === 0x90 && d2 > 0) {
+      midi.held.delete(d1);
+      noteOn(d1, d2 / 127);
+      if (ac && ac.state !== 'running' && !midi.warned) { midi.warned = true; showToast('Click anywhere once to turn the sound on'); }
+    } else if (cmd === 0x80 || (cmd === 0x90 && d2 === 0)) {
+      if (midi.sustain) midi.held.add(d1); else noteOff(d1);
+    } else if (cmd === 0xB0 && d1 === 64) {                               // pedale di sustain
+      midi.sustain = d2 >= 64;
+      if (!midi.sustain) { midi.held.forEach(n => noteOff(n)); midi.held.clear(); }
+    } else if (cmd === 0xB0 && (d1 === 123 || d1 === 120)) {                // tutte le note spente
+      [...pressed].forEach(n => noteOff(n));
+    }
+  };
+  const attachMidi = () => {
+    midi.names = [];
+    midi.access.inputs.forEach(inp => { inp.onmidimessage = onMidi; midi.names.push(inp.name); });
+    updateCaption(); fitControls();
+  };
+  const connectMidi = quiet => {
+    if (!midiSupported) { if (!quiet) showToast('This browser does not support MIDI keyboards. Try Chrome or Edge.'); return; }
+    navigator.requestMIDIAccess().then(acc => {
+      midi.access = acc; attachMidi();
+      acc.onstatechange = e => {
+        attachMidi();
+        if (e.port.type === 'input') showToast(e.port.state === 'connected' ? 'MIDI keyboard connected: ' + e.port.name : 'MIDI keyboard disconnected');
+      };
+      if (!quiet) showToast(midi.names.length ? 'MIDI keyboard connected: ' + midi.names.join(', ') : 'No MIDI keyboard found. Plug one in and it will connect by itself.');
+      if (midi.names.length && quiet) showToast('MIDI keyboard connected: ' + midi.names.join(', '));
+    }).catch(() => { if (!quiet) showToast('MIDI access was not allowed.'); });
+  };
+  // se il permesso è già stato dato in passato, si collega da solo
+  if (midiSupported && navigator.permissions) navigator.permissions.query({ name: 'midi' }).then(r => { if (r.state === 'granted') connectMidi(true); }).catch(() => {});
+
   // controlli in ASCII: forma d'onda, filtro, riverbero
   const BAR = mob ? 8 : 12;
   controls.innerHTML = `
     <span class="ctl" data-k="wave" role="button" tabindex="0"><span class="lbl">WAVE</span> <span class="val"></span></span>
     <span class="ctl" data-k="cut" role="slider" tabindex="0" aria-label="Filter"><span class="lbl">FILTER</span> <span class="val"></span></span>
-    <span class="ctl" data-k="verb" role="slider" tabindex="0" aria-label="Reverb"><span class="lbl">REVERB</span> <span class="val"></span></span>`;
+    <span class="ctl" data-k="verb" role="slider" tabindex="0" aria-label="Reverb"><span class="lbl">REVERB</span> <span class="val"></span></span>`
+    + (!mob && navigator.requestMIDIAccess ? `<span class="ctl" data-k="midi" role="button" tabindex="0"><span class="lbl">MIDI</span> <span class="val"></span></span>` : '');
   const bar = v => { const p = Math.round(v * BAR); return '[' + '='.repeat(p) + '|' + '-'.repeat(BAR - p) + ']'; };
   const setWave = w => { state.wave = w; Object.values(voices).forEach(v => v.o.type = v.o2.type = TYPES[WAVES[state.wave]]); };
   const setCut = v => { state.cut = Math.min(1, Math.max(0, v)); if (filter) filter.frequency.setTargetAtTime(cutHz(), ac.currentTime, .03); };
@@ -1568,15 +1861,22 @@
   };
   addEventListener('resize', fitControls);
   function updateCaption() {
-    caption.textContent = mob ? 'Drag to rotate, tap the keys to play' : 'Drag to rotate, click the keys or type A\u2013K to play';
+    caption.textContent = mob ? 'Drag to rotate, tap the keys to play' : 'Drag to rotate, click the keys, type A\u2013K or play a MIDI keyboard';
     controls.querySelector('[data-k="wave"] .val').textContent = '[ ' + WAVES[state.wave].toUpperCase().padEnd(8) + ' ]';
     controls.querySelector('[data-k="cut"] .val').textContent = bar(state.cut);
     controls.querySelector('[data-k="verb"] .val').textContent = bar(state.verb);
+    const mv = controls.querySelector('[data-k="midi"] .val');
+    if (mv) mv.textContent = typeof midi !== 'undefined' && midi.names.length ? '[ ON ]' : '[ CONNECT ]';
     controls.querySelector('[data-k="cut"]').setAttribute('aria-valuenow', Math.round(state.cut * 100));
     controls.querySelector('[data-k="verb"]').setAttribute('aria-valuenow', Math.round(state.verb * 100));
   }
   controls.querySelectorAll('.ctl').forEach(el => {
     const k = el.dataset.k;
+    if (k === 'midi') {
+      el.addEventListener('click', () => connectMidi(false));
+      el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); connectMidi(false); } });
+      return;
+    }
     if (k === 'wave') {
       const next = () => { setWave((state.wave + 1) % 4); touchKnob(k); updateCaption(); fitControls(); };
       el.addEventListener('click', next);
