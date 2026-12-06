@@ -609,6 +609,13 @@
     background: linear-gradient(180deg, rgba(200,215,235,.0) 30%, rgba(210,222,240,.35) 72%, rgba(200,210,230,.15)); }
   #moodAur { position: fixed; inset: 0; pointer-events: none; opacity: var(--aur, 0); mix-blend-mode: screen;
     background: radial-gradient(ellipse 90% 40% at 50% 20%, rgba(110,220,170,.35), rgba(240,150,190,.12) 60%, rgba(0,0,0,0)); }
+  .moodTint { position: fixed; inset: 0; pointer-events: none; }
+  #moodDusk { opacity: var(--dusk, 0); mix-blend-mode: soft-light; background: linear-gradient(180deg, rgba(110,50,140,.9) 0%, rgba(255,140,80,.85) 55%, rgba(255,110,70,.4)); }
+  #moodRain { opacity: var(--rain, 0); mix-blend-mode: multiply; background: linear-gradient(180deg, rgba(110,120,150,.55), rgba(120,125,150,.3)); }
+  #moodStorm { opacity: var(--storm, 0); mix-blend-mode: multiply; background: linear-gradient(180deg, rgba(25,22,45,.75), rgba(40,30,55,.5)); }
+  #moodFlash { opacity: var(--flash, 0); mix-blend-mode: screen; background: rgba(235,235,255,.55); }
+  #moodSpiral { opacity: var(--spiral, 0); mix-blend-mode: screen; background: radial-gradient(circle at 50% 30%, rgba(190,150,255,.35), rgba(190,150,255,0) 45%); }
+  #moodFly { opacity: var(--fly, 0); mix-blend-mode: multiply; background: linear-gradient(180deg, rgba(40,40,70,.45), rgba(40,40,70,.15)); }
   #moodMoon { background: linear-gradient(180deg, rgba(18,16,48,.62), rgba(30,22,60,.35) 60%, rgba(13,10,11,.2)); mix-blend-mode: multiply; opacity: var(--moon, 0); }
 
   #synth { position: absolute; left: 50%; bottom: 14px; translate: -50% 0; z-index: 1; user-select: none; -webkit-user-select: none; }
@@ -718,7 +725,7 @@
     if (synthBox && !reduce) {
       const u = (n - BASE) / Math.max(1, COUNT - 1);
       const sx0 = synthBox.x0 + (synthBox.x1 - synthBox.x0) * (.2 + .7 * u);
-      for (let i = 0; i < (mob ? 6 : 10); i++) sparks.push({ x: sx0 + (Math.random() - .5) * 6, y: synthBox.y0 + 1, vx: (Math.random() - .5) * .5, vy: -.35 - Math.random() * .6, life: 1, c: ['petal', 'white', 'mint', 'rose'][i % 4] });
+      if (sparks.length < (mob ? 24 : 50)) for (let i = 0; i < (mob ? 3 : 6); i++) sparks.push({ x: sx0 + (Math.random() - .5) * 6, y: synthBox.y0 + 1, vx: (Math.random() - .5) * .5, vy: -.35 - Math.random() * .6, life: 1, c: ['petal', 'white', 'mint', 'rose'][i % 4] });
     }
   };
   const noteOff = n => {
@@ -737,6 +744,7 @@
   const moodSun = document.createElement('div'); moodSun.id = 'moodSun'; bgWrap.before(moodSun);
   const moodMist = document.createElement('div'); moodMist.id = 'moodMist'; bgWrap.before(moodMist);
   const moodAur = document.createElement('div'); moodAur.id = 'moodAur'; bgWrap.before(moodAur);
+  ['Dusk', 'Rain', 'Storm', 'Spiral', 'Fly', 'Flash'].forEach(n => { const d = document.createElement('div'); d.id = 'mood' + n; d.className = 'moodTint'; bgWrap.before(d); });
   const BG = makeLayers(bgWrap);
   let bgCols, bgRows, bgChars, bgColor, bgFs, bgCw, dither;
   const bgSize = () => {
@@ -750,26 +758,44 @@
   bgSize(); addEventListener('resize', () => { bgSize(); fitSynth(); });
   let mx = .5; addEventListener('pointermove', e => mx = e.clientX / innerWidth);
   const sparks = []; let synthBox = null;
+  const rings = [], drops = [], ripples = [], flies = [], shooting = []; let bolt = null, flashV = 0;
 
   // ---------- eventi: accordi, piantine, uccelli, comete ----------
-  const mood = { sun: 0, moon: 0, mount: 0, aur: 0, sunT: 0, moonT: 0, mountT: 0, aurT: 0, chord: '', chordLife: 0, kind: '' };
+  const mood = { chord: '', chordLife: 0, kind: '' };
+  ['sun', 'moon', 'mount', 'aur', 'star', 'dusk', 'rain', 'storm', 'spiral', 'fly'].forEach(k => { mood[k] = 0; mood[k + 'T'] = 0; });
   const CHORD_NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
-  const MOODS = ['sun', 'moon', 'mount', 'aur'];
+  const MOODS = ['sun', 'moon', 'mount', 'aur', 'star', 'dusk', 'rain', 'storm', 'spiral', 'fly'];
   const setMood = (m, name) => { MOODS.forEach(k => mood[k + 'T'] = k === m ? 1 : 0); mood.chord = name; mood.chordLife = 1; mood.kind = m; };
+  let lastPower = 0;
   function chordCheck() {
     const notes = [...pressed].sort((a, b) => a - b);
     const pcs = [...new Set(notes.map(n => n % 12))];
+    // accordo di potenza: due note a distanza di quinta
+    if (pcs.length === 2) {
+      const [a, b] = pcs, iv = (b - a + 12) % 12;
+      if (iv === 7 || iv === 5) {
+        const root = iv === 7 ? a : b;
+        if (performance.now() - lastPower > 500) { lastPower = performance.now(); rings.push({ r: 0, life: 1 }); }
+        MOODS.forEach(k => mood[k + 'T'] = 0); mood.chord = CHORD_NAMES[root] + '5'; mood.chordLife = 1; mood.kind = 'power';
+        return;
+      }
+    }
     if (pcs.length < 3) { MOODS.forEach(k => mood[k + 'T'] = 0); return; }
     const test = r => {
-      const has = i => pcs.includes((r + i) % 12);
-      if (has(4) && has(7)) return ['sun', CHORD_NAMES[r] + ' major'];
-      if (has(3) && has(7)) return ['moon', CHORD_NAMES[r] + ' minor'];
-      if (has(2) && has(7)) return ['mount', CHORD_NAMES[r] + ' sus2'];
-      if (has(5) && has(7)) return ['aur', CHORD_NAMES[r] + ' sus4'];
+      const has = i => pcs.includes((r + i) % 12), N = CHORD_NAMES[r];
+      if (has(4) && has(7) && has(11)) return ['dusk', N + 'maj7'];
+      if (has(4) && has(7) && has(10)) return has(2) ? ['fly', N + '9'] : ['star', N + '7'];
+      if (has(3) && has(7) && has(10)) return ['rain', N + 'm7'];
+      if (has(2) && has(4) && has(7)) return ['fly', N + 'add9'];
+      if (has(3) && has(6) && !has(7)) return ['storm', N + (has(9) ? 'dim7' : 'dim')];
+      if (has(4) && has(8) && !has(7)) return ['spiral', N + 'aug'];
+      if (has(4) && has(7)) return ['sun', N + ' major'];
+      if (has(3) && has(7)) return ['moon', N + ' minor'];
+      if (has(2) && has(7)) return ['mount', N + 'sus2'];
+      if (has(5) && has(7)) return ['aur', N + 'sus4'];
       return null;
     };
-    const bass = notes[0] % 12;
-    const res = test(bass) || pcs.map(test).find(Boolean);
+    const res = test(notes[0] % 12) || pcs.map(test).find(Boolean);
     if (res) setMood(res[0], res[1]); else MOODS.forEach(k => mood[k + 'T'] = 0);
   }
   const plants = [];
@@ -831,7 +857,7 @@
       }
     }
     // sfere ombreggiate
-    const astro = Math.max(mood.sun, mood.moon);
+    const astro = Math.max(mood.sun, mood.moon, mood.storm, mood.spiral * .6);
     orbs.forEach((o, i) => {
       const cx = (o.x + Math.sin(t * .3 * o.s + i) * .01) * C, cy = (o.y + Math.cos(t * .4 * o.s + i * 2) * .02) * R;
       const rr = o.r * Math.min(C, R * aspect);
@@ -995,6 +1021,89 @@
         }
       }
     }
+    const ground = Math.floor((innerHeight - 52) / bgFs) - 2;
+    const lim = mob ? .5 : 1;                                          // al telefono metà particelle
+    const fadeIn = (x, y, v) => dither[((y % R + R) % R) * C + ((x % C + C) % C)] < v;
+    // maj7: tramonto, sole basso a righe e nuvole lunghe
+    if (mood.dusk > .02) {
+      const hz = mob ? R * .36 : R * .46, sr = Math.min(C / aspect, R) * .15, cx = mob ? C * .5 : C * .62, cy = hz + sr * (.55 - .25 * mood.dusk);
+      for (let y = Math.floor(cy - sr); y <= hz; y++) {
+        const band = (hz - y) / sr;
+        if (band < .35 && (y % 2)) continue;                            // righe tipiche del tramonto, solo in basso
+        for (let x = Math.floor(cx - sr * aspect); x <= cx + sr * aspect; x++) {
+          const dx = (x - cx) / (sr * aspect), dy = (y - cy) / sr;
+          if (dx * dx + dy * dy > 1 || !fadeIn(x, y, mood.dusk * 2)) continue;
+          put(x, y, band > .75 ? '@' : band > .4 ? '#' : '=', band > .4 ? 'gold' : 'white');
+        }
+      }
+      for (let i = 0; i < 6; i++) {
+        const y = Math.round(R * (.22 + i * .055)), len = C * (.18 + .1 * ((i * 37) % 5) / 5), x0 = ((i * 211 + t * (3 + i)) % (C + len)) - len;
+        for (let x = Math.floor(x0); x < x0 + len; x++) if (fadeIn(x, y, mood.dusk * (.9 - Math.abs((x - x0) / len - .5)))) put(x, y, i % 2 ? '=' : '-', i < 3 ? 'petal' : 'gold');
+      }
+    }
+    // 7: stella cadente (una alla volta)
+    if (mood.star > .3 && !shooting.length && !reduce) shooting.push({ x: C * (.55 + Math.random() * .4), y: R * .04, vx: -(mob ? 1.1 : 2), vy: mob ? .6 : .8, life: 1 });
+    for (let i = shooting.length - 1; i >= 0; i--) {
+      const f = shooting[i]; f.x += f.vx; f.y += f.vy;
+      put(Math.round(f.x), Math.round(f.y), '*', 'white');
+      for (let k = 1; k < 18; k++) put(Math.round(f.x - f.vx * k * .6), Math.round(f.y - f.vy * k * .6), k < 4 ? '+' : k < 10 ? '-' : '.', k < 6 ? 'gold' : 'white');
+      if (f.y > R * .55 || f.x < -20) shooting.splice(i, 1);
+    }
+    // m7 e temporale: pioggia leggera, con cerchi a terra
+    const rainV = Math.max(mood.rain, mood.storm * .8);
+    if (rainV > .05 && !reduce) {
+      const maxDrops = Math.round((mob ? 22 : 55) * rainV);
+      while (drops.length < maxDrops) drops.push({ x: Math.random() * C, y: -Math.random() * R * .3, v: .9 + Math.random() * .6 });
+    }
+    for (let i = drops.length - 1; i >= 0; i--) {
+      const d = drops[i]; d.y += d.v; d.x -= mood.storm * .3;
+      if (d.y >= ground) { if (ripples.length < 12 * lim + 4) ripples.push({ x: Math.round(d.x), y: ground, a: 0 }); drops.splice(i, 1); continue; }
+      put(Math.round(d.x), Math.round(d.y), mood.storm > .3 ? '/' : '|', 'sky'); put(Math.round(d.x), Math.round(d.y) - 1, "'", 'sky');
+    }
+    if (rainV < .05 && drops.length > 0) drops.length = Math.floor(drops.length * .9);
+    for (let i = ripples.length - 1; i >= 0; i--) {
+      const r = ripples[i]; r.a += 1;
+      if (r.a < 4) put(r.x, r.y, 'o', 'sky'); else if (r.a < 8) { put(r.x - 1, r.y, '(', 'sky'); put(r.x + 1, r.y, ')', 'sky'); } else ripples.splice(i, 1);
+    }
+    // diminuito: temporale con un fulmine alla volta e lampo
+    if (mood.storm > .3 && !bolt && Math.random() < .03 && !reduce) {
+      const pts = []; let x = C * (.15 + Math.random() * .7), y = 0;
+      while (y < R * (.45 + Math.random() * .15)) { pts.push([Math.round(x), Math.round(y)]); x += (Math.random() - .5) * 4; y += 1; }
+      bolt = { pts, life: 7 }; flashV = 1;
+    }
+    if (bolt) {
+      bolt.pts.forEach(([x, y], i) => { const nx = i < bolt.pts.length - 1 ? bolt.pts[i + 1][0] : x; put(x, y, nx > x ? '\\' : nx < x ? '/' : '|', bolt.life > 3 ? 'white' : 'gold'); });
+      if (--bolt.life <= 0) bolt = null;
+    }
+    flashV *= .75; document.body.style.setProperty('--flash', flashV.toFixed(3));
+    // aumentato: spirale che gira lentamente
+    if (mood.spiral > .02) {
+      const cx = C * .5, cy = R * .3, cols = ['sky', 'petal', 'mint'];
+      for (let arm = 0; arm < 3; arm++) for (let p = 2; p < (mob ? 60 : 110); p++) {
+        const ang = p * .16 + t * .9 + arm * Math.PI * 2 / 3, rad = p * (mob ? .32 : .42);
+        const x = Math.round(cx + Math.cos(ang) * rad), y = Math.round(cy + Math.sin(ang) * rad / aspect);
+        if (fadeIn(x, y, mood.spiral * (1.5 - p / 140))) put(x, y, p < 30 ? '@' : p < 70 ? '*' : 'o', cols[arm]);
+      }
+    }
+    // add9 / 9: lucciole che salgono dal basso
+    if (mood.fly > .05 && !reduce) { const maxF = Math.round((mob ? 16 : 36) * mood.fly); if (flies.length < maxF && Math.random() < .4) flies.push({ x: Math.random() * C, y: ground - 1, ph: Math.random() * 6, life: 1 }); }
+    for (let i = flies.length - 1; i >= 0; i--) {
+      const f = flies[i]; f.y -= .25; f.x += Math.sin(t * 1.5 + f.ph) * .3; f.life -= mood.fly > .05 ? .004 : .03;
+      if (f.life <= 0 || f.y < R * .15) { flies.splice(i, 1); continue; }
+      const b = Math.sin(t * 4 + f.ph * 3) * .5 + .5;
+      if (b > .25) put(Math.round(f.x), Math.round(f.y), b > .8 ? '*' : b > .5 ? '+' : '.', 'gold');
+    }
+    // accordo di potenza: onda d'urto che parte dal synth
+    for (let i = rings.length - 1; i >= 0; i--) {
+      const ring = rings[i]; ring.r += mob ? 1.4 : 2.2;
+      const cx = synthBox ? (synthBox.x0 + synthBox.x1) / 2 : C / 2, cy = synthBox ? (synthBox.y0 + synthBox.y1) / 2 : R * .7;
+      const steps = Math.max(24, Math.round(ring.r * 4));
+      for (let k = 0; k < steps; k++) {
+        const a2 = k / steps * Math.PI * 2, x = Math.round(cx + Math.cos(a2) * ring.r), y = Math.round(cy + Math.sin(a2) * ring.r / aspect);
+        if (k % 2 === 0) put(x, y, ring.r < C * .25 ? '*' : 'o', ring.r < C * .25 ? 'white' : 'rose');
+      }
+      if (ring.r > Math.max(C, R * aspect)) rings.splice(i, 1);
+    }
     // nome dell'accordo sopra il synth
     if (mood.chordLife > 0 && synthBox) {
       mood.chordLife -= MOODS.some(k => mood[k + 'T']) ? 0 : .012;
@@ -1004,7 +1113,7 @@
       if (mood.chordLife > .05) for (let i = 0; i < label.length; i++) {
         if (label[i] === ' ') continue;
         const rev = Math.abs(i - label.length / 2) / (label.length / 2);          // si compone dal centro verso i lati
-        if (rev <= mood.labelIn * 1.2 && dither[(y * C + x0 + i) % dither.length] < mood.chordLife * 1.3) put(x0 + i, y, label[i], { sun: 'gold', moon: 'sky', mount: 'white', aur: 'mint' }[mood.kind] || 'white');
+        if (rev <= mood.labelIn * 1.2 && dither[(y * C + x0 + i) % dither.length] < mood.chordLife * 1.3) put(x0 + i, y, label[i], { sun: 'gold', moon: 'sky', mount: 'white', aur: 'mint', star: 'gold', dusk: 'gold', rain: 'sky', storm: 'white', spiral: 'petal', fly: 'gold', power: 'rose' }[mood.kind] || 'white');
       }
     }
     // uccelli e comete
