@@ -614,7 +614,8 @@
   #moodDusk { opacity: var(--dusk, 0); mix-blend-mode: soft-light; background: linear-gradient(180deg, rgba(110,50,140,.9) 0%, rgba(255,140,80,.85) 55%, rgba(255,110,70,.4)); }
   #moodRain { opacity: var(--rain, 0); mix-blend-mode: multiply; background: linear-gradient(180deg, rgba(110,120,150,.55), rgba(120,125,150,.3)); }
   #moodStorm { opacity: var(--storm, 0); mix-blend-mode: multiply; background: linear-gradient(180deg, rgba(25,22,45,.75), rgba(40,30,55,.5)); }
-  #moodFlash { opacity: var(--flash, 0); mix-blend-mode: screen; background: rgba(235,235,255,.55); }
+  #moodFlash { opacity: var(--flash, 0); mix-blend-mode: screen; background: radial-gradient(circle at 50% 20%, rgba(230,230,255,.45), rgba(230,230,255,.1) 70%); }
+  @media (prefers-reduced-motion: reduce) { #moodFlash { display: none; } }
   #moodSpiral { opacity: var(--spiral, 0); mix-blend-mode: screen; background: radial-gradient(circle at 50% 30%, rgba(190,150,255,.35), rgba(190,150,255,0) 45%); }
   #moodFly { opacity: var(--fly, 0); mix-blend-mode: multiply; background: linear-gradient(180deg, rgba(40,40,70,.45), rgba(40,40,70,.15)); }
   #moodMoon { background: linear-gradient(180deg, rgba(18,16,48,.62), rgba(30,22,60,.35) 60%, rgba(13,10,11,.2)); mix-blend-mode: multiply; opacity: var(--moon, 0); }
@@ -759,7 +760,7 @@
   bgSize(); addEventListener('resize', () => { bgSize(); fitSynth(); });
   let mx = .5; addEventListener('pointermove', e => mx = e.clientX / innerWidth);
   const sparks = []; let synthBox = null;
-  const rings = [], drops = [], ripples = [], flies = [], shooting = []; let bolt = null, flashV = 0;
+  const rings = [], drops = [], ripples = [], flies = [], shooting = []; let bolt = null, flashV = 0, nextBolt = 0;
 
   // ---------- eventi: accordi, piantine, uccelli, comete ----------
   const mood = { chord: '', chordLife: 0, kind: '' };
@@ -839,11 +840,11 @@
     const put = (x, y, ch, col) => { if (x < 0 || y < 0 || x >= C || y >= R) return; const k = y * C + x; bgChars[k] = ch; bgColor[k] = CI[col]; };
     // grana
     for (let y = 0; y < R; y++) {
-      const dens = (.02 + .12 * (y / R) ** 1.5) * (1 - focus * .85);
+      const dens = (.02 + .12 * (y / R) ** 1.5) * (1 - focus * .85) * (mob ? .5 : 1);
       for (let x = 0; x < C; x++) { const k = y * C + x, v = dither[k]; if (v < dens) { bgChars[k] = v < dens * .3 ? ':' : '.'; bgColor[k] = CI.dim; } }
     }
     // fasci di luce in ASCII dall'alto a sinistra: si muovono piano, si accendono con il suono
-    const beams = 6, sway = Math.sin(t * .12) * .08;
+    const beams = mob ? 3 : 6, sway = Math.sin(t * .12) * .08;
     for (let y = 0; y < R * .85; y++) {
       for (let bi = 0; bi < beams; bi++) {
         const ang = .55 + bi * .16 + sway;                     // inclinazione del fascio
@@ -889,7 +890,7 @@
       { a: .07, f: 2.3, sp: -.35, y: .44, c: 'rose' },
       { a: .05, f: 3.7, sp: .5, y: .48, c: 'mint' },
       { a: .13, f: .8, sp: .12, y: .38, c: 'white' }
-    ];
+    ].slice(0, mob ? 2 : 4);
     waves.forEach((wv, k) => {
       let prev = null;
       for (let x = 0; x < C; x++) {
@@ -937,7 +938,14 @@
       mood[k] += (T - mood[k]) * (T > mood[k] ? .055 : anyT ? .06 : .022);
       document.body.style.setProperty('--' + k, mood[k].toFixed(3));
     });
-    const skyX = C * .78, skyY = R * .2, skyR = Math.min(C / aspect, R) * .11;
+    let skyTop = 0, skyBot = R * .55;
+    if (mob) {
+      const ib = document.querySelector('#desktop .icons').getBoundingClientRect().bottom;
+      skyTop = Math.ceil(ib / bgFs) + 1; skyBot = synthBox ? synthBox.y0 - 3 : R * .55;
+    }
+    const skyMid = (skyTop + skyBot) / 2, skyH = Math.max(6, skyBot - skyTop);
+    const skyX = mob ? C * .5 : C * .78, skyY = mob ? skyMid : R * .2;
+    const skyR = mob ? Math.min(skyH * .42, C / aspect * .22) : Math.min(C / aspect, R) * .11;
     if (mood.sun > .02) {
       const rr = skyR * (.6 + .4 * mood.sun);
       // raggi che girano
@@ -978,14 +986,14 @@
     }
     // sus2: due catene di montagne all'orizzonte, con la nebbia
     if (mood.mount > .02) {
-      const horizon = R * .7;
+      const horizon = mob ? skyBot + 2 : R * .7;
       const ridge = (x, seed, amp) => {
         const u = x / C;
         let h = Math.sin(u * 7 + seed) * .45 + Math.sin(u * 17 + seed * 2.3) * .25 + Math.sin(u * 37 + seed * 4.1) * .12;
         h = Math.max(0, (h + .55) / 1.3);
         return h * amp;
       };
-      [[1.3, R * .5, 'dim', ':'], [4.7, R * .3, 'ink', '.']].forEach(([seed, amp, col, fill], layer) => {
+      [[1.3, mob ? skyH * .85 : R * .5, 'dim', ':'], [4.7, mob ? skyH * .5 : R * .3, 'ink', '.']].forEach(([seed, amp, col, fill], layer) => {
         const rise = Math.min(1, mood.mount * 1.25);
         let prevTop = null;
         for (let x = 0; x < C; x++) {
@@ -1014,8 +1022,8 @@
     if (mood.aur > .02) {
       for (let x = 0; x < C; x++) {
         const curtain = (Math.sin(x * .07 + t * .7) + Math.sin(x * .023 - t * .45) + Math.sin(x * .17 + t * 1.3) * .5) / 2.5 * .5 + .5;
-        const base = R * (.34 + .07 * Math.sin(x * .045 + t * .5));
-        const height = R * (.12 + .2 * curtain);
+        const base = mob ? skyBot - 1 - skyH * .08 * (Math.sin(x * .045 + t * .5) + 1) : R * (.34 + .07 * Math.sin(x * .045 + t * .5));
+        const height = mob ? skyH * (.35 + .5 * curtain) : R * (.12 + .2 * curtain);
         for (let y = Math.floor(base - height); y <= base; y++) {
           const fall = (y - (base - height)) / height;                  // più intensa in basso, sfuma in alto
           const v = curtain * fall * mood.aur;
@@ -1031,7 +1039,7 @@
     const fadeIn = (x, y, v) => dither[((y % R + R) % R) * C + ((x % C + C) % C)] < v;
     // maj7: tramonto, sole basso a righe e nuvole lunghe
     if (mood.dusk > .02) {
-      const hz = mob ? R * .36 : R * .46, sr = Math.min(C / aspect, R) * .15, cx = mob ? C * .5 : C * .62, cy = hz + sr * (.55 - .25 * mood.dusk);
+      const hz = mob ? skyBot : R * .46, sr = mob ? Math.min(skyH * .8, C / aspect * .3) : Math.min(C / aspect, R) * .15, cx = mob ? C * .5 : C * .62, cy = hz + sr * (.55 - .25 * mood.dusk);
       for (let y = Math.floor(cy - sr); y <= hz; y++) {
         const band = (hz - y) / sr;
         if (band < .35 && (y % 2)) continue;                            // righe tipiche del tramonto, solo in basso
@@ -1047,12 +1055,12 @@
       }
     }
     // 7: stella cadente (una alla volta)
-    if (mood.star > .3 && !shooting.length && !reduce) shooting.push({ x: C * (.55 + Math.random() * .4), y: R * .04, vx: -(mob ? 1.1 : 2), vy: mob ? .6 : .8, life: 1 });
+    if (mood.star > .3 && !shooting.length && !reduce) shooting.push({ x: C * (.55 + Math.random() * .4), y: mob ? skyTop : R * .04, vx: -(mob ? 1.1 : 2), vy: mob ? .6 : .8, life: 1 });
     for (let i = shooting.length - 1; i >= 0; i--) {
       const f = shooting[i]; f.x += f.vx; f.y += f.vy;
       put(Math.round(f.x), Math.round(f.y), '*', 'white');
       for (let k = 1; k < 18; k++) put(Math.round(f.x - f.vx * k * .6), Math.round(f.y - f.vy * k * .6), k < 4 ? '+' : k < 10 ? '-' : '.', k < 6 ? 'gold' : 'white');
-      if (f.y > R * .55 || f.x < -20) shooting.splice(i, 1);
+      if (f.y > (mob ? skyBot : R * .55) || f.x < -20) shooting.splice(i, 1);
     }
     // m7 e temporale: pioggia leggera, con cerchi a terra
     const rainV = Math.max(mood.rain, mood.storm * .8);
@@ -1071,19 +1079,21 @@
       if (r.a < 4) put(r.x, r.y, 'o', 'sky'); else if (r.a < 8) { put(r.x - 1, r.y, '(', 'sky'); put(r.x + 1, r.y, ')', 'sky'); } else ripples.splice(i, 1);
     }
     // diminuito: temporale con un fulmine alla volta e lampo
-    if (mood.storm > .3 && !bolt && Math.random() < .03 && !reduce) {
-      const pts = []; let x = C * (.15 + Math.random() * .7), y = 0;
-      while (y < R * (.45 + Math.random() * .15)) { pts.push([Math.round(x), Math.round(y)]); x += (Math.random() - .5) * 4; y += 1; }
-      bolt = { pts, life: 7 }; flashV = 1;
+    if (mood.storm > .3 && !bolt && performance.now() > nextBolt && !reduce) {
+      nextBolt = performance.now() + 4000 + Math.random() * 3000;
+      const pts = []; let x = C * (.15 + Math.random() * .7), y = mob ? skyTop : 0;
+      const yEnd = mob ? skyBot : R * (.45 + Math.random() * .15);
+      while (y < yEnd) { pts.push([Math.round(x), Math.round(y)]); x += (Math.random() - .5) * 4; y += 1; }
+      bolt = { pts, life: 9 }; flashV = .35;
     }
     if (bolt) {
       bolt.pts.forEach(([x, y], i) => { const nx = i < bolt.pts.length - 1 ? bolt.pts[i + 1][0] : x; put(x, y, nx > x ? '\\' : nx < x ? '/' : '|', bolt.life > 3 ? 'white' : 'gold'); });
       if (--bolt.life <= 0) bolt = null;
     }
-    flashV *= .75; document.body.style.setProperty('--flash', flashV.toFixed(3));
+    flashV *= .9; document.body.style.setProperty('--flash', flashV.toFixed(3));
     // aumentato: spirale che gira lentamente
     if (mood.spiral > .02) {
-      const cx = C * .5, cy = R * .3, cols = ['sky', 'petal', 'mint'];
+      const cx = C * .5, cy = mob ? skyMid : R * .3, cols = ['sky', 'petal', 'mint'];
       for (let arm = 0; arm < 3; arm++) for (let p = 2; p < (mob ? 60 : 110); p++) {
         const ang = p * .16 + t * .9 + arm * Math.PI * 2 / 3, rad = p * (mob ? .32 : .42);
         const x = Math.round(cx + Math.cos(ang) * rad), y = Math.round(cy + Math.sin(ang) * rad / aspect);
