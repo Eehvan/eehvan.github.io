@@ -1,12 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-
-<head>
   <!-- Aggiungi il logo come favicon -->
   <link rel="icon" type="image/png" href="Fix foto.png" sizes="32x32">
   <link rel="icon" type="image/png" href="Fix foto.png" sizes="16x16">
-</head>
 
 
 
@@ -247,7 +244,7 @@ header h1 {
       text-align: center;
     }
 
-    section { display: none; }
+    section { display: none; scroll-margin-top: 80px; } /* scroll-margin: la sezione non finisce sotto il menu fisso */
     section.active { display: block; }
 
     
@@ -1005,8 +1002,8 @@ video {
     Sound Design &amp; Music for <br> Animations - FriendnPal
   </div>
   <div class="video-wrapper">
-    <div class="video-item" id="videoContainer6">
-      <video width="100%" id="video6" controls>
+    <div class="video-item" id="videoContainer7">
+      <video width="100%" id="video7" controls>
         <source src="friendnpalanim.mp4" type="video/mp4">
         Your browser does not support the video tag.
       </video>
@@ -1061,25 +1058,53 @@ video {
 
     const links = document.querySelectorAll('.nav-link');
     const sections = document.querySelectorAll('section');
+    const DEFAULT_SECTION = 'aboutme';
 
+    // Mostra la sezione con l'id indicato (se non esiste, torna ad About Me)
+    const showSection = (id, scroll) => {
+      let target = document.getElementById(id);
+      if (!target || target.tagName !== 'SECTION') {
+        target = document.getElementById(DEFAULT_SECTION);
+      }
+
+      sections.forEach(section => section.classList.remove('active'));
+      target.classList.add('active');
+
+      if (scroll) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    };
+
+    // Clic sul menu: mostra la sezione E aggiorna l'indirizzo (es. .../#mymusic)
     links.forEach(link => {
       link.addEventListener('click', e => {
         e.preventDefault();
         const id = link.getAttribute('href').substring(1);
-
-        sections.forEach(section => {
-          section.classList.remove('active');
-        });
-
-        const target = document.getElementById(id);
-        target.classList.add('active');
+        if (location.hash !== '#' + id) {
+          history.pushState(null, '', '#' + id);
+        }
+        showSection(id, true);
       });
+    });
+
+    // Apertura del sito da un link con sezione (es. tuosito.it/#sounddesign)
+    if (location.hash) {
+      showSection(location.hash.substring(1), false);
+      window.addEventListener('load', () => {
+        document.getElementById(location.hash.substring(1))?.scrollIntoView({ block: 'start' });
+      });
+    }
+
+    // Tasti Avanti/Indietro del browser
+    window.addEventListener('popstate', () => {
+      showSection(location.hash.substring(1) || DEFAULT_SECTION, true);
     });
 
     // GLOW EFFECT for all videos
     const setupGlow = (videoId, containerId) => {
       const video = document.getElementById(videoId);
       const container = document.getElementById(containerId);
+      if (!video || !container) return; // evita errori se il video non esiste
       video.addEventListener('play', () => container.classList.add('glow'));
       video.addEventListener('pause', () => container.classList.remove('glow'));
       video.addEventListener('ended', () => container.classList.remove('glow'));
@@ -1091,6 +1116,7 @@ video {
     setupGlow("video4", "videoContainer4");
     setupGlow("video5", "videoContainer5");
     setupGlow("video6", "videoContainer6");
+    setupGlow("video7", "videoContainer7");
   </script>
   
 
@@ -1236,13 +1262,6 @@ document.addEventListener('DOMContentLoaded', function() {
     }
   });
 });
-
-  // Chiusura finestra a schermo intero
-  closeFullScreenBtn.addEv
-
-
-
-
 </script>
 
 
