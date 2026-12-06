@@ -1803,12 +1803,21 @@
   const showToast = (msg, ms = 3500) => { toast.textContent = msg; toast.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove('on'), ms); };
   const midi = { access: null, names: [], sustain: false, held: new Set(), warned: false };
   const midiSupported = !!navigator.requestMIDIAccess;
+  let blinkT = 0;
+  const midiBlink = () => {
+    const mv = controls.querySelector('[data-k="midi"] .val'); if (!mv) return;
+    mv.textContent = '[ ON * ]'; clearTimeout(blinkT); blinkT = setTimeout(() => { mv.textContent = midi.names.length ? '[ ON ]' : '[ CONNECT ]'; }, 120);
+  };
+  // il browser sblocca l'audio solo dopo un gesto dell'utente: al primo clic o tasto ovunque, lo prepariamo
+  const unlockAudio = () => { initAudio(); if (ac.state === 'suspended') ac.resume(); };
+  ['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, unlockAudio, { passive: true }));
   const onMidi = e => {
     const [st, d1, d2] = e.data, cmd = st & 0xf0;
+    if (cmd === 0x90 || cmd === 0x80 || cmd === 0xB0) midiBlink();
     if (cmd === 0x90 && d2 > 0) {
       midi.held.delete(d1);
       noteOn(d1, d2 / 127);
-      if (ac && ac.state !== 'running' && !midi.warned) { midi.warned = true; showToast('Click anywhere once to turn the sound on'); }
+      if (ac && ac.state !== 'running' && !midi.warned) { midi.warned = true; showToast('MIDI works! Click anywhere on the page once to turn the sound on', 5000); }
     } else if (cmd === 0x80 || (cmd === 0x90 && d2 === 0)) {
       if (midi.sustain) midi.held.add(d1); else noteOff(d1);
     } else if (cmd === 0xB0 && d1 === 64) {                               // pedale di sustain
@@ -1833,10 +1842,14 @@
       };
       if (!quiet) showToast(midi.names.length ? 'MIDI keyboard connected: ' + midi.names.join(', ') : 'No MIDI keyboard found. Plug one in and it will connect by itself.');
       if (midi.names.length && quiet) showToast('MIDI keyboard connected: ' + midi.names.join(', '));
-    }).catch(() => { if (!quiet) showToast('MIDI access was not allowed.'); });
+    }).catch(() => { if (!quiet) showToast('MIDI is blocked for this site. Click the icon left of the address bar, allow MIDI devices, then press CONNECT again.', 7000); });
   };
   // se il permesso è già stato dato in passato, si collega da solo
-  if (midiSupported && navigator.permissions) navigator.permissions.query({ name: 'midi' }).then(r => { if (r.state === 'granted') connectMidi(true); }).catch(() => {});
+  if (midiSupported && navigator.permissions) navigator.permissions.query({ name: 'midi' }).then(r => {
+    if (r.state === 'granted') connectMidi(true);
+    else if (!mob) { let seen = false; try { seen = localStorage.getItem('ib-midi-hint') === '1'; localStorage.setItem('ib-midi-hint', '1'); } catch (e) {}
+      if (!seen) setTimeout(() => showToast('Got a MIDI keyboard? Press MIDI [ CONNECT ] under the synth', 6000), 4000); }
+  }).catch(() => {});
 
   // controlli in ASCII: forma d'onda, filtro, riverbero
   const BAR = mob ? 8 : 12;
