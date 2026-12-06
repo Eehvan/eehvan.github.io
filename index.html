@@ -20,7 +20,7 @@
     html, body { height: 100%; overflow: hidden; }
     body {
       font-family: 'Anonymous Pro', monospace;
-      background: var(--ink) url('Background 2.png') center / cover no-repeat;
+      background: var(--ink);
       color: var(--paper);
       -webkit-font-smoothing: antialiased;
     }
@@ -559,147 +559,176 @@
 })();
 </script>
 
-<!-- ================= SFONDI ALTERNATIVI (anteprima: ?bg=1, 2, 3, 4) ================= -->
+<!-- ================= SFONDO ANIMATO + SYNTH ASCII ================= -->
 <style>
-  body.bg-1 { background-image: url('Background 2.png'); background-size: 170% auto; background-position: 50% 0; }
-  body.bg-1 #desktop::after { content: ''; position: absolute; inset: auto 0 0 0; height: 35%; pointer-events: none;
-    background: linear-gradient(rgba(13,10,11,0), rgba(13,10,11,.85)); }
-  body.bg-2 { background-image: url('wallpaper-keys-fixed.jpg'); }
-  body.bg-3, body.bg-4 { background: var(--ink); }
   #bgCanvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
   .grain { position: fixed; inset: 0; pointer-events: none; opacity: .22; mix-blend-mode: overlay;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
 
-  /* ---- Synth suonabile ---- */
-  #synth { position: absolute; left: 50%; bottom: 22px; translate: -50% 0; width: min(860px, calc(100% - 520px)); min-width: 520px; z-index: 1;
-    background: var(--blush); color: var(--ink); border: 3px solid var(--ink); border-radius: 16px; box-shadow: 8px 8px 0 var(--ink); padding: 14px 16px 16px; user-select: none; }
-  #synth .top { display: flex; align-items: center; gap: 18px; margin-bottom: 12px; }
-  #synth .name { font-weight: 700; letter-spacing: .12em; }
-  #synth .hint { font-size: .8rem; color: #6d5658; flex: 1; }
-  #synth .ctrl { display: flex; align-items: center; gap: 8px; font-size: .8rem; font-weight: 700; }
-  #synth .ctrl button { border: 2px solid var(--ink); border-radius: 6px; background: #fff; padding: 3px 9px; min-width: 70px; }
-  #synth .ctrl button:hover { background: var(--petal); }
-  .knob { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--ink); background: radial-gradient(circle at 35% 30%, #fff, #e9c9c6); position: relative; cursor: ns-resize; touch-action: none; }
-  .knob::after { content: ''; position: absolute; left: 50%; top: 3px; width: 3px; height: 11px; margin-left: -1.5px; background: var(--ink); border-radius: 2px; transform-origin: 50% 13px; rotate: var(--r, 0deg); }
-  .scope { width: 120px; height: 34px; border: 2px solid var(--ink); border-radius: 6px; background: var(--ink); }
-  .keys { position: relative; display: flex; height: 150px; border: 2px solid var(--ink); border-radius: 8px; overflow: hidden; background: var(--ink); gap: 2px; touch-action: none; }
-  .keys .w { flex: 1; background: #fff; border-radius: 0 0 6px 6px; position: relative; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 8px; font-size: .7rem; color: #b9a4a6; }
-  .keys .b { position: absolute; top: 0; height: 60%; background: var(--ink); border-radius: 0 0 5px 5px; z-index: 2; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 6px; font-size: .65rem; color: #7d6a6c; box-shadow: inset 0 -6px 0 #3a2f31; }
-  .keys .on.w { background: var(--petal); color: var(--ink); }
-  .keys .on.b { background: var(--rose); box-shadow: inset 0 -3px 0 #6e2c30; }
+  /* ---- Synth ASCII ---- */
+  #synth { position: absolute; left: 50%; bottom: 20px; translate: -50% 0; z-index: 1; user-select: none; -webkit-user-select: none; }
+  #synth pre {
+    font-family: 'Anonymous Pro', monospace; font-weight: 700; line-height: 1.12; white-space: pre;
+    color: var(--blush); background: rgba(13,10,11,.86); padding: .6em .9em; border-radius: 10px;
+    box-shadow: 7px 7px 0 rgba(13,10,11,.55); touch-action: none;
+  }
+  #synth .k { cursor: pointer; }
+  #synth .k.b { color: #e7c9c6; }
+  #synth .k.on { color: var(--petal); }
+  #synth .k.b.on { color: var(--rose); }
+  #synth .lbl { color: #8f7b7d; }
+  #synth .hot { color: var(--petal); cursor: pointer; }
+  #synth .hot:hover { color: #fff; }
+  #synth .knob { cursor: ns-resize; touch-action: none; }
+  #synth .scope { color: var(--mint); }
+  #synth .name { color: #fff; }
   @media (max-width: 768px) {
-    #synth { position: relative; left: auto; bottom: auto; translate: none; width: auto; min-width: 0; margin: 4px 14px 0; padding: 12px; box-shadow: 5px 5px 0 var(--ink); z-index: 1; }
-    #synth .hint, #synth .scope { display: none; }
-    #synth .top { gap: 10px; flex-wrap: wrap; }
-    .keys { height: 120px; }
-    .keys .w, .keys .b { font-size: 0; }
-    body.bg-4 .signature { display: none; }
-    body.bg-1 { background-size: auto 150%; background-position: 50% 0; }
+    #synth { position: relative; left: auto; bottom: auto; translate: none; display: flex; justify-content: center; margin-top: 6px; }
+    #synth pre { box-shadow: 4px 4px 0 rgba(13,10,11,.55); }
+    .signature { display: none; }
   }
 </style>
 <script>
 (() => {
-  const bg = new URLSearchParams(location.search).get('bg');
-  if (!['1','2','3','4'].includes(bg)) return;
-  document.body.classList.add('bg-' + bg);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  // ---------- 3 e 4: sfondo disegnato in codice ----------
-  if (bg === '3' || bg === '4') {
-    const cv = document.createElement('canvas'); cv.id = 'bgCanvas';
-    document.body.prepend(cv);
-    const grain = document.createElement('div'); grain.className = 'grain'; document.body.prepend(grain);
-    document.body.prepend(cv);
-    const ctx = cv.getContext('2d');
-    let W, H, dpr, mx = .5;
-    const size = () => { dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
-    size(); addEventListener('resize', size);
-    addEventListener('pointermove', e => mx = e.clientX / W);
-    const C = { ink: '#0d0a0b', rose: '#ab4e52', petal: '#e9a7a3', blush: '#f4d9d6', mint: '#7fd1a6' };
-    const orbs = [
-      { x: .78, y: .22, r: .11, c1: '#ffe3e0', c2: '#c25a60', s: .7 },
-      { x: .16, y: .70, r: .09, c1: '#fff', c2: '#9c8b8d', s: 1.1 },
-      { x: .60, y: .80, r: .05, c1: '#b8f0d2', c2: '#2f7d5a', s: 1.6 },
-      { x: .38, y: .16, r: .035, c1: '#3b3133', c2: '#0d0a0b', s: 1.3 },
-      { x: .90, y: .62, r: .04, c1: '#ffd0cc', c2: C.rose, s: 2 }
-    ];
-    const draw = t => {
-      const m = Math.min(W, H);
-      // fondo: dal rosa chiaro in alto al nero in basso
-      const g = ctx.createLinearGradient(0, 0, W * .3, H);
-      g.addColorStop(0, '#f6dcd8'); g.addColorStop(.42, '#d98a8a'); g.addColorStop(.75, '#5a2a2e'); g.addColorStop(1, C.ink);
-      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-      // grande alone
-      const halo = ctx.createRadialGradient(W * .55, H * .42, 0, W * .55, H * .42, m * .7);
-      halo.addColorStop(0, 'rgba(255,245,243,.75)'); halo.addColorStop(1, 'rgba(255,245,243,0)');
-      ctx.fillStyle = halo; ctx.fillRect(0, 0, W, H);
-      // forme d'onda sovrapposte
-      const waves = [
-        { a: .09, f: 1.4, sp: .25, y: .52, c: 'rgba(13,10,11,.9)', w: 3 },
-        { a: .06, f: 2.3, sp: -.35, y: .55, c: 'rgba(171,78,82,.95)', w: 2.5 },
-        { a: .04, f: 3.7, sp: .5, y: .58, c: 'rgba(127,209,166,.9)', w: 2 },
-        { a: .12, f: .8, sp: .12, y: .5, c: 'rgba(255,255,255,.55)', w: 1.5 }
-      ];
-      waves.forEach((wv, k) => {
-        ctx.beginPath();
-        for (let x = 0; x <= W; x += 4) {
-          const u = x / W;
-          const env = Math.sin(Math.PI * u) ** 1.5;
-          const amp = wv.a * H * env * (.7 + .5 * mx);
-          const y = wv.y * H + amp * Math.sin(u * wv.f * Math.PI * 2 + t * wv.sp) * Math.cos(u * 3 + t * .2 + k);
-          x ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
-        }
-        ctx.strokeStyle = wv.c; ctx.lineWidth = wv.w; ctx.stroke();
-      });
-      // sfere che galleggiano
-      orbs.forEach((o, i) => {
-        const x = o.x * W + Math.sin(t * .3 * o.s + i) * 14, y = o.y * H + Math.cos(t * .4 * o.s + i * 2) * 18, r = o.r * m;
-        ctx.fillStyle = 'rgba(13,10,11,.18)'; ctx.beginPath(); ctx.ellipse(x + r * .25, y + r * 1.05, r * .9, r * .22, 0, 0, 7); ctx.fill();
-        const sg = ctx.createRadialGradient(x - r * .35, y - r * .4, r * .05, x, y, r);
-        sg.addColorStop(0, o.c1); sg.addColorStop(1, o.c2);
-        ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
-      });
-    };
-    let t0 = performance.now();
-    const loop = now => { draw((now - t0) / 1000); if (!reduce) requestAnimationFrame(loop); };
-    requestAnimationFrame(loop);
-  }
-
-  // ---------- 4: synth suonabile ----------
-  if (bg !== '4') return;
   const mob = innerWidth <= 768;
+
+  // ---------- Sfondo disegnato in codice ----------
+  const grain = document.createElement('div'); grain.className = 'grain'; document.body.prepend(grain);
+  const cv = document.createElement('canvas'); cv.id = 'bgCanvas'; document.body.prepend(cv);
+  const ctx = cv.getContext('2d');
+  let W, H, mx = .5;
+  const size = () => { const dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+  size(); addEventListener('resize', size);
+  addEventListener('pointermove', e => mx = e.clientX / W);
+  const orbs = [
+    { x: .78, y: .22, r: .11, c1: '#ffe3e0', c2: '#c25a60', s: .7 },
+    { x: .16, y: .70, r: .09, c1: '#fff', c2: '#9c8b8d', s: 1.1 },
+    { x: .60, y: .80, r: .05, c1: '#b8f0d2', c2: '#2f7d5a', s: 1.6 },
+    { x: .38, y: .16, r: .035, c1: '#3b3133', c2: '#0d0a0b', s: 1.3 },
+    { x: .90, y: .62, r: .04, c1: '#ffd0cc', c2: '#ab4e52', s: 2 }
+  ];
+  let level = 0;   // quanto suona il synth: fa muovere di più le onde
+  const draw = t => {
+    const m = Math.min(W, H);
+    const g = ctx.createLinearGradient(0, 0, W * .3, H);
+    g.addColorStop(0, '#f6dcd8'); g.addColorStop(.42, '#d98a8a'); g.addColorStop(.75, '#5a2a2e'); g.addColorStop(1, '#0d0a0b');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    const halo = ctx.createRadialGradient(W * .55, H * .42, 0, W * .55, H * .42, m * .7);
+    halo.addColorStop(0, 'rgba(255,245,243,.75)'); halo.addColorStop(1, 'rgba(255,245,243,0)');
+    ctx.fillStyle = halo; ctx.fillRect(0, 0, W, H);
+    [
+      { a: .09, f: 1.4, sp: .25, y: .42, c: 'rgba(13,10,11,.9)', w: 3 },
+      { a: .06, f: 2.3, sp: -.35, y: .45, c: 'rgba(171,78,82,.95)', w: 2.5 },
+      { a: .04, f: 3.7, sp: .5, y: .48, c: 'rgba(127,209,166,.9)', w: 2 },
+      { a: .12, f: .8, sp: .12, y: .4, c: 'rgba(255,255,255,.55)', w: 1.5 }
+    ].forEach((wv, k) => {
+      ctx.beginPath();
+      for (let x = 0; x <= W; x += 4) {
+        const u = x / W, env = Math.sin(Math.PI * u) ** 1.5;
+        const amp = wv.a * H * env * (.7 + .5 * mx + level * 1.6);
+        const y = wv.y * H + amp * Math.sin(u * wv.f * Math.PI * 2 + t * wv.sp * (1 + level * 4)) * Math.cos(u * 3 + t * .2 + k);
+        x ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      }
+      ctx.strokeStyle = wv.c; ctx.lineWidth = wv.w; ctx.stroke();
+    });
+    orbs.forEach((o, i) => {
+      const x = o.x * W + Math.sin(t * .3 * o.s + i) * 14, y = o.y * H + Math.cos(t * .4 * o.s + i * 2) * 18, r = o.r * m;
+      ctx.fillStyle = 'rgba(13,10,11,.18)'; ctx.beginPath(); ctx.ellipse(x + r * .25, y + r * 1.05, r * .9, r * .22, 0, 0, 7); ctx.fill();
+      const sg = ctx.createRadialGradient(x - r * .35, y - r * .4, r * .05, x, y, r);
+      sg.addColorStop(0, o.c1); sg.addColorStop(1, o.c2);
+      ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+    });
+  };
+  const t0 = performance.now();
+  const loop = now => { draw((now - t0) / 1000); if (!reduce) requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+
+  // ---------- Synth ASCII ----------
+  const NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+  const KMAP = 'awsedftgyhujkolp;'.split('');
+  const COUNT = mob ? 13 : 25, BASE = 48;           // 1 o 2 ottave da C3
+  const KW = mob ? 5 : 6;                           // colonne per tasto bianco (separatore incluso)
+  const whites = []; for (let i = 0; i < COUNT; i++) if (!NAMES[i % 12].includes('#')) whites.push(i);
+  const KCOLS = whites.length * KW + 1;
+  const ROWS = 9, BROWS = 5;
+  const esc = c => c === '<' ? '&lt;' : c === '>' ? '&gt;' : c === '&' ? '&amp;' : c;
+
+  // chi "possiede" la colonna x alla riga r: un tasto nero, un tasto bianco o un separatore
+  const blackAt = x => {
+    for (let wi = 1; wi < whites.length; wi++) {
+      const i = whites[wi] - 1;
+      if (i >= 0 && NAMES[i % 12].includes('#') && Math.abs(x - wi * KW) <= 1) return i;
+    }
+    return null;
+  };
+  const keyRow = r => {
+    let html = '', cur = null, buf = '';
+    const flush = () => { if (!buf) return; html += cur ? `<span class="k ${cur.b ? 'b' : 'w'}" data-n="${BASE + cur.i}">${buf}</span>` : buf; buf = ''; };
+    for (let x = 0; x < KCOLS; x++) {
+      let owner = null, ch;
+      const bi = r < BROWS ? blackAt(x) : null;
+      if (bi !== null) { owner = { i: bi, b: true }; ch = r === BROWS - 1 ? '"' : (x % KW === 0 ? '#' : '#'); }
+      else if (x % KW === 0) { ch = '|'; }
+      else {
+        const wi = Math.floor(x / KW); owner = { i: whites[wi], b: false };
+        const mid = wi * KW + Math.ceil(KW / 2);
+        if (r === ROWS - 1) ch = '_';
+        else if (r === ROWS - 2 && x === mid && !mob) ch = (KMAP[whites[wi]] || ' ').toUpperCase();
+        else ch = ' ';
+      }
+      if (JSON.stringify(owner) !== JSON.stringify(cur)) { flush(); cur = owner; }
+      buf += esc(ch);
+    }
+    flush(); return html;
+  };
+
+  const SW = mob ? 20 : 34, SH = 3;                 // oscilloscopio: colonne x righe
+  const I = KCOLS + 2;                              // larghezza interna
+  const pad = (s, n) => s + ' '.repeat(Math.max(0, n - s.replace(/<[^>]+>/g, '').replace(/&\w+;/g, ' ').length));
+  const line = s => '|' + pad(s, I) + '|';
+  const top = '.' + '-'.repeat(I) + '.';
+  const sep = '|' + ' ' + '='.repeat(I - 2) + ' ' + '|';
+  const bot = "'" + '-'.repeat(I) + "'";
+  const scopeSpan = k => `<span class="scope" data-row="${k}">${(k === 1 ? '-' : ' ').repeat(SW)}</span>`;
+  const right = (left, rightTxt) => { const L = left.replace(/<[^>]+>/g, '').replace(/&\w+;/g, ' ').length, R = rightTxt.replace(/<[^>]+>/g, '').replace(/&\w+;/g, ' ').length; return left + ' '.repeat(Math.max(1, I - L - R)) + rightTxt; };
+
+  const waveLbl = w => `[ ${w.toUpperCase().padEnd(8)} ]`;
+  const waveBtn = `<span class="hot wave" role="button" tabindex="0">${waveLbl('saw')}</span>`;
+  const knob = `<span class="hot knob" role="slider" tabindex="0" aria-label="Filter">( | )</span>`;
+  const lines = [
+    top,
+    line(right('  <span class="name">I B - 2 6</span>' + (mob ? '' : '  <span class="lbl">ascii synth</span>'), `<span class="lbl">WAVE</span> ${waveBtn}  `)),
+    line(right('  ' + scopeSpan(0), `<span class="lbl">FILTER</span>  ${knob}  `)),
+    line(right('  ' + scopeSpan(1), mob ? '' : '<span class="lbl">play me:</span>  ')),
+    line(right('  ' + scopeSpan(2), mob ? '' : '<span class="lbl">click or type A..K</span>  ')),
+    sep
+  ];
+  for (let r = 0; r < ROWS; r++) lines.push('| ' + keyRow(r) + ' |');
+  lines.push(bot);
+
   const synth = document.createElement('div'); synth.id = 'synth';
-  synth.innerHTML = `
-    <div class="top">
-      <span class="name">IB-26</span>
-      <span class="hint">Play me &mdash; click the keys or use your keyboard (A to K)</span>
-      <canvas class="scope" width="240" height="68" aria-hidden="true"></canvas>
-      <div class="ctrl">Wave <button type="button" class="wave">saw</button></div>
-      <div class="ctrl">Filter <div class="knob" role="slider" aria-label="Filter" aria-valuemin="0" aria-valuemax="100" tabindex="0"></div></div>
-    </div>
-    <div class="keys"></div>`;
+  const pre = document.createElement('pre'); pre.innerHTML = lines.join('\n');
+  pre.setAttribute('aria-label', 'Playable ASCII synth'); synth.appendChild(pre);
   const desk = document.getElementById('desktop');
   if (mob) desk.querySelector('.icons').after(synth); else desk.appendChild(synth);
 
-  const names = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
-  const kmap = 'awsedftgyhujkolp;'.split('');   // tasti del computer
-  const count = mob ? 13 : 25;                    // 1 o 2 ottave
-  const base = 48;                                // C3
-  const keysEl = synth.querySelector('.keys');
-  const whites = [], keyEls = {};
-  for (let i = 0; i < count; i++) if (!names[i % 12].includes('#')) whites.push(i);
-  whites.forEach(i => { const k = document.createElement('div'); k.className = 'w'; k.dataset.n = base + i; k.textContent = (kmap[i] || '').toUpperCase(); keysEl.appendChild(k); keyEls[base + i] = k; });
-  for (let i = 0; i < count; i++) {
-    if (!names[i % 12].includes('#')) continue;
-    const wi = whites.indexOf(i - 1) + 1, pct = 100 / whites.length;
-    const k = document.createElement('div'); k.className = 'b'; k.dataset.n = base + i;
-    k.style.left = `calc(${wi * pct}% - ${pct * .32}%)`; k.style.width = pct * .64 + '%';
-    k.textContent = (kmap[i] || '').toUpperCase(); keysEl.appendChild(k); keyEls[base + i] = k;
-  }
+  // dimensione del carattere in base allo spazio disponibile
+  const fit = () => {
+    const cols = I + 2, avail = mob ? innerWidth - 24 : Math.min(innerWidth - 520, 980);
+    pre.style.fontSize = '20px';
+    const cw = pre.querySelector('.name').getBoundingClientRect().width / 9;   // larghezza di un carattere a 20px
+    pre.style.fontSize = Math.max(8, Math.min(mob ? 14 : 16, 20 * avail / (cols * cw + 2 * 0.9 * cw))).toFixed(2) + 'px';
+    // la firma in basso a destra sparisce se il synth la coprirebbe
+    const sig = document.querySelector('.signature');
+    if (sig && !mob) { sig.style.visibility = ''; if (pre.getBoundingClientRect().right > sig.getBoundingClientRect().left - 16) sig.style.visibility = 'hidden'; }
+  };
+  fit(); addEventListener('resize', fit);
+  if (document.fonts) document.fonts.ready.then(fit);
 
-  // audio
-  let ac, master, filter, delay, fb, analyser;
-  const waves = ['saw', 'square', 'triangle', 'sine'], types = { saw: 'sawtooth', square: 'square', triangle: 'triangle', sine: 'sine' };
+  // ---- audio ----
+  let ac, filter, master, delay, fb, analyser;
+  const WAVES = ['saw', 'square', 'triangle', 'sine'], TYPES = { saw: 'sawtooth', square: 'square', triangle: 'triangle', sine: 'sine' };
   let wave = 'saw', cut = .55;
   const cutHz = () => 180 * Math.pow(60, cut);
   const init = () => {
@@ -711,67 +740,89 @@
     analyser = ac.createAnalyser(); analyser.fftSize = 1024;
     filter.connect(master); master.connect(analyser); analyser.connect(ac.destination);
     master.connect(delay); delay.connect(fb); fb.connect(delay); delay.connect(analyser);
-    drawScope();
+    scopeLoop();
   };
+  const keyEls = {}; pre.querySelectorAll('.k').forEach(s => (keyEls[s.dataset.n] = keyEls[s.dataset.n] || []).push(s));
   const voices = {};
+  const mark = (n, on) => (keyEls[n] || []).forEach(s => {
+    s.classList.toggle('on', on);
+    if (!s.dataset.t) s.dataset.t = s.textContent;
+    s.textContent = on ? s.dataset.t.replace(/ /g, s.classList.contains('b') ? ' ' : ':').replace(/#/g, '=') : s.dataset.t;
+  });
   const noteOn = n => {
     init(); if (ac.state === 'suspended') ac.resume();
     if (voices[n]) return;
     const o = ac.createOscillator(), o2 = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
-    o.type = o2.type = types[wave]; const f = 440 * Math.pow(2, (n - 69) / 12);
+    o.type = o2.type = TYPES[wave]; const f = 440 * Math.pow(2, (n - 69) / 12);
     o.frequency.value = f; o2.frequency.value = f * 1.004;
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.5, t + .01); g.gain.setTargetAtTime(.32, t + .01, .25);
     o.connect(g); o2.connect(g); g.connect(filter); o.start(); o2.start();
-    voices[n] = { o, o2, g }; keyEls[n] && keyEls[n].classList.add('on');
+    voices[n] = { o, o2, g }; mark(n, true);
   };
   const noteOff = n => {
     const v = voices[n]; if (!v) return; const t = ac.currentTime;
     v.g.gain.cancelScheduledValues(t); v.g.gain.setTargetAtTime(0, t, .12);
-    v.o.stop(t + .8); v.o2.stop(t + .8); delete voices[n]; keyEls[n] && keyEls[n].classList.remove('on');
+    v.o.stop(t + .8); v.o2.stop(t + .8); delete voices[n]; mark(n, false);
   };
 
-  // mouse / dito: anche trascinando sui tasti
+  // mouse / dito, anche trascinando
   let down = false, cur = null;
-  const at = e => { const el = document.elementFromPoint(e.clientX, e.clientY); return el && el.closest('.keys > div') ? +el.closest('.keys > div').dataset.n : null; };
-  keysEl.addEventListener('pointerdown', e => { down = true; keysEl.setPointerCapture(e.pointerId); cur = at(e); if (cur) noteOn(cur); });
-  keysEl.addEventListener('pointermove', e => { if (!down) return; const n = at(e); if (n !== cur) { if (cur) noteOff(cur); cur = n; if (n) noteOn(n); } });
-  const release = () => { down = false; if (cur) noteOff(cur); cur = null; };
-  keysEl.addEventListener('pointerup', release); keysEl.addEventListener('pointercancel', release);
+  const at = e => { const el = document.elementFromPoint(e.clientX, e.clientY); const k = el && el.closest && el.closest('#synth .k'); return k ? +k.dataset.n : null; };
+  pre.addEventListener('pointerdown', e => { const n = at(e); if (n === null) return; down = true; pre.setPointerCapture(e.pointerId); cur = n; noteOn(n); });
+  pre.addEventListener('pointermove', e => { if (!down) return; const n = at(e); if (n !== cur) { if (cur !== null) noteOff(cur); cur = n; if (n !== null) noteOn(n); } });
+  const release = () => { down = false; if (cur !== null) noteOff(cur); cur = null; };
+  pre.addEventListener('pointerup', release); pre.addEventListener('pointercancel', release);
 
-  // tastiera del computer (non quando si scrive nei campi)
+  // tastiera del computer
   addEventListener('keydown', e => {
-    if (e.repeat || e.metaKey || e.ctrlKey || e.target.closest('input, textarea')) return;
-    const i = kmap.indexOf(e.key.toLowerCase()); if (i >= 0 && i < count) noteOn(base + i);
+    if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || (e.target.closest && e.target.closest('input, textarea'))) return;
+    const i = KMAP.indexOf(e.key.toLowerCase()); if (i >= 0 && i < COUNT) noteOn(BASE + i);
   });
-  addEventListener('keyup', e => { const i = kmap.indexOf(e.key.toLowerCase()); if (i >= 0 && i < count) noteOff(base + i); });
+  addEventListener('keyup', e => { const i = KMAP.indexOf(e.key.toLowerCase()); if (i >= 0 && i < COUNT) noteOff(BASE + i); });
 
-  // controlli
-  const wb = synth.querySelector('.wave');
-  wb.onclick = () => { wave = waves[(waves.indexOf(wave) + 1) % waves.length]; wb.textContent = wave; Object.values(voices).forEach(v => v.o.type = v.o2.type = types[wave]); };
-  const knob = synth.querySelector('.knob');
-  const setCut = v => { cut = Math.min(1, Math.max(0, v)); knob.style.setProperty('--r', (cut * 270 - 135) + 'deg'); knob.setAttribute('aria-valuenow', Math.round(cut * 100)); if (filter) filter.frequency.setTargetAtTime(cutHz(), ac.currentTime, .03); };
+  // forma d'onda
+  const wb = pre.querySelector('.wave');
+  const nextWave = () => { wave = WAVES[(WAVES.indexOf(wave) + 1) % WAVES.length]; wb.textContent = waveLbl(wave); Object.values(voices).forEach(v => v.o.type = v.o2.type = TYPES[wave]); };
+  wb.addEventListener('click', nextWave);
+  wb.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); nextWave(); } });
+
+  // manopola del filtro: il segno ruota | / - \
+  const kn = pre.querySelector('.knob');
+  const setCut = v => {
+    cut = Math.min(1, Math.max(0, v));
+    const marks = ['\\', '|', '/', '-'];   // da chiuso a aperto
+    const m = cut < .2 ? '-' : marks[Math.min(3, Math.floor(cut * 4))];
+    kn.textContent = `( ${cut < .2 ? '-' : m} )`;
+    kn.setAttribute('aria-valuenow', Math.round(cut * 100));
+    if (filter) filter.frequency.setTargetAtTime(cutHz(), ac.currentTime, .03);
+  };
   setCut(cut);
-  knob.addEventListener('pointerdown', e => {
-    knob.setPointerCapture(e.pointerId); const y0 = e.clientY, c0 = cut;
+  kn.addEventListener('pointerdown', e => {
+    e.stopPropagation(); kn.setPointerCapture(e.pointerId); const y0 = e.clientY, c0 = cut;
     const mv = ev => setCut(c0 + (y0 - ev.clientY) / 150);
-    const up = () => { knob.removeEventListener('pointermove', mv); knob.removeEventListener('pointerup', up); };
-    knob.addEventListener('pointermove', mv); knob.addEventListener('pointerup', up);
+    const up = () => { kn.removeEventListener('pointermove', mv); kn.removeEventListener('pointerup', up); };
+    kn.addEventListener('pointermove', mv); kn.addEventListener('pointerup', up);
   });
-  knob.addEventListener('keydown', e => { if (e.key === 'ArrowUp' || e.key === 'ArrowRight') setCut(cut + .05); if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') setCut(cut - .05); });
+  kn.addEventListener('keydown', e => { if (e.key === 'ArrowUp' || e.key === 'ArrowRight') setCut(cut + .05); if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') setCut(cut - .05); });
 
-  // oscilloscopio
-  const sc = synth.querySelector('.scope'), sctx = sc.getContext('2d');
+  // oscilloscopio ASCII
+  const scopeRows = [0, 1, 2].map(k => pre.querySelector(`.scope[data-row="${k}"]`));
   const buf = new Uint8Array(1024);
-  function drawScope() {
+  const CH = ["'", '-', '.'];   // alto, centro, basso... con caratteri diversi per ogni riga
+  function scopeLoop() {
     analyser.getByteTimeDomainData(buf);
-    sctx.fillStyle = '#0d0a0b'; sctx.fillRect(0, 0, 240, 68);
-    sctx.beginPath();
-    for (let i = 0; i < 240; i++) { const v = buf[i * 2] / 128 - 1; const y = 34 + v * 30; i ? sctx.lineTo(i, y) : sctx.moveTo(i, y); }
-    sctx.strokeStyle = '#7fd1a6'; sctx.lineWidth = 2; sctx.stroke();
-    requestAnimationFrame(drawScope);
+    const rows = [[], [], []]; let peak = 0;
+    for (let x = 0; x < SW; x++) {
+      const v = buf[Math.floor(x * 512 / SW)] / 128 - 1; peak = Math.max(peak, Math.abs(v));
+      const y = Math.max(0, Math.min(5, Math.round((1 - v * 2.2) * 2.5)));   // 0..5 = 3 righe x 2 mezze
+      for (let r = 0; r < 3; r++) rows[r][x] = ' ';
+      rows[Math.floor(y / 2)][x] = y % 2 ? '.' : (y === 0 ? '^' : '`');
+      if (Math.abs(v) < .02) { rows[0][x] = ' '; rows[1][x] = '-'; rows[2][x] = ' '; }
+    }
+    rows.forEach((r, k) => scopeRows[k].textContent = r.join(''));
+    level += (Math.min(1, peak * 2) - level) * .08;
+    requestAnimationFrame(scopeLoop);
   }
-  sctx.fillStyle = '#0d0a0b'; sctx.fillRect(0, 0, 240, 68);
-  sctx.strokeStyle = '#7fd1a6'; sctx.lineWidth = 2; sctx.beginPath(); sctx.moveTo(0, 34); sctx.lineTo(240, 34); sctx.stroke();
 })();
 </script>
 </body>
