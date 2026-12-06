@@ -359,13 +359,7 @@
         <div class="tag">AUDIO PLUGIN &nbsp; VST3 + STANDALONE &nbsp; WINDOWS</div>
         <h2>eehuphonia</h2>
         <p class="lead">A vocoder, a texturizer, a granular engine and a room to walk through: one instrument to turn a voice into something strange, intimate and hand-made.</p>
-        <p style="margin-top:10px">I designed it to be <i>played</i> rather than tweaked, with a hand-crafted look far from the cold feel of typical plugins. Concept, sound design and every visual are mine; it is built in C++ with JUCE.</p>
-        <div class="stats">
-          <div><b>~50</b>parameters</div>
-          <div><b>64</b>vocoder bands</div>
-          <div><b>10</b>texture styles</div>
-          <div><b>4</b>sound worlds</div>
-        </div>
+        <p style="margin-top:10px">I designed it to be <i>played</i> rather than tweaked, with a hand-crafted look far from the cold feel of typical plugins. Concept, sound design and every visual are mine.</p>
         <div class="chips">
           <button class="chip solid" data-open="contact">Ask me about it</button>
         </div>
@@ -376,7 +370,7 @@
     <section>
       <h3>The four souls of the plugin</h3>
       <div class="four">
-        <div class="card"><b>Vocoder</b><p>A filter bank of up to 64 bands. The carrier can be an internal oscillator, the live input, a sample, the granular pad, or "Zap": laser-like pitch dives on every syllable.</p></div>
+        <div class="card"><b>Vocoder</b><p>Makes your voice sing through another sound: a synth, a sample, your own granular textures, or "Zap", laser-like dives on every syllable.</p></div>
         <div class="card"><b>Texturizer</b><p>Ten texture styles, from Crush to Shimmer, Resonator, Reverse and Halftime, following the dynamics of the voice.</p></div>
         <div class="card"><b>Granular</b><p>Load any sample, pick a region on the waveform and turn it into clouds of grains, with a Chaos control for happy accidents.</p></div>
         <div class="card"><b>The Room</b><p>A pixel-art room with four doors, each an atmosphere. Walk the character around and the sound morphs between them in real time.</p></div>
@@ -408,30 +402,9 @@
         <li><b>Melodic.</b> It can lock the sample, the carrier or the voice itself to a key and scale. The key can follow the note you sing, or listen to your chords and find the key on its own.</li>
         <li><b>A musical Random.</b> Instead of throwing random values, it uses sound archetypes such as "laser bubbles", reversed textures or harmonies.</li>
         <li><b>Controls that explain themselves.</b> Hover over any knob and a hint bar tells you what it does and how it behaves at both extremes.</li>
-        <li><b>Wide.</b> A bead slider that widens the stereo image without changing the mono sum.</li>
+        <li><b>Wide.</b> A bead slider that opens up the stereo image.</li>
         <li><b>Hand-made aesthetics.</b> Stone knobs with runes, animated ferns, a carved frame and an animated logo, all drawn in code or with my own assets.</li>
       </ul>
-    </section>
-
-    <section>
-      <h3>How the sound travels</h3>
-<div class="flow">  INPUT ──▶ <b>TEXTURIZER</b> ──▶ <b>VOCODER</b> ──▶ <b>WIDE</b> ──▶ DRY/WET + GAIN ──▶ OUT
-              10 styles        up to 64 bands
-                 ▲                 ▲
-            sample (granular)   carrier: internal · live · sample · pad · zap
-
-  The texturizer comes first on purpose: the loaded sample and its texture get vocoded too.</div>
-    </section>
-
-    <section>
-      <h3>Under the hood</h3>
-      <ul>
-        <li><b>C++17 and JUCE 8</b>, VST3 and Standalone for Windows 64-bit, with an installer that ships factory presets.</li>
-        <li><b>Custom DSP:</b> a biquad vocoder with per-band attack, release and hold; FFT spectral effects; click-free Reverse and Halftime built from overlapping grains; live pitch tracking and chord-based key detection.</li>
-        <li><b>Optimised by ear and by numbers:</b> after testing it in a real project I rewrote the vocoder filters and skipped silent bands, bringing its CPU cost from about 9.5% to about 3.5&ndash;4% of a core.</li>
-        <li><b>Designed for musicians:</b> 40 steps of undo, presets that survive reinstalls, notes and Hz shown for pitch, numeric entry on every knob.</li>
-      </ul>
-      <p class="small" style="margin-top:12px">Code written with the help of Claude (Anthropic). Concept, sound design, interface and assets by Ivan Brugolo.</p>
     </section>
 
     <section>
