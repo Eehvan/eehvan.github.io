@@ -157,7 +157,9 @@
     /* ---------- Telefono ---------- */
     @media (max-width: 768px) {
       #desktop::before { background: linear-gradient(rgba(13,10,11,.6), rgba(13,10,11,.25) 55%, rgba(13,10,11,.5)); }
-      .icons { position: relative; z-index: 1; padding: 22px 14px; display: grid; grid-auto-flow: row; grid-template-columns: repeat(4, 1fr); grid-template-rows: none; grid-auto-rows: auto; gap: 14px 6px; }
+      .icons { position: relative; z-index: 1; left: auto; top: auto; bottom: auto; padding: 22px 10px; display: grid; grid-auto-flow: row; grid-template-columns: repeat(4, 1fr); grid-template-rows: none; grid-auto-rows: auto; gap: 14px 6px; }
+      .icon { min-width: 0; }
+      .icon span { overflow-wrap: anywhere; }
       .icon .tile { width: 60px; height: 60px; border-radius: 15px; }
       .signature { left: 0; right: 0; bottom: 18px; text-align: center; }
       .signature b { font-size: 1.25rem; }
@@ -531,7 +533,9 @@
     const synthEl = document.getElementById('synth');
     const dw = desktop.clientWidth, dh = desktop.clientHeight - (synthEl && !isMobile() ? synthEl.offsetHeight + 36 : 0);
     let plan;
-    if (isMobile() || dw < 1100 || dh < 420) {
+    if (isMobile()) {
+      plan = [];                                                      // su telefono si apre solo quello che tocchi
+    } else if (dw < 1100 || dh < 420) {
       plan = [['cv'], ['animationprojects'], ['aboutme']];            // l'ultima resta in primo piano
     } else {
       const cvW = Math.min(440, dw * 0.3);
