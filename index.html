@@ -543,7 +543,7 @@
   // ---------- Icone sulla scrivania e menu IB ----------
   const colImg = document.createElement('div'), colIcon = document.createElement('div');
   colImg.className = colIcon.className = 'icol';
-  iconsEl.append(colImg, colIcon);
+  iconsEl.append(colIcon, colImg);           // a sinistra le icone disegnate, a destra quelle con immagine
   APPS.filter(a => !a.hidden).forEach(a => {
     const b = document.createElement(a.href ? 'a' : 'button');
     b.className = 'icon';
