@@ -1,0 +1,1349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Aggiungi il logo come favicon -->
+  <link rel="icon" type="image/png" href="Fix foto.png" sizes="32x32">
+  <link rel="icon" type="image/png" href="Fix foto.png" sizes="16x16">
+
+
+
+  
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ivan Brugolo - Creative Portfolio</title>
+  <link href="https://fonts.googleapis.com/css2?family=Anonymous+Pro&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Anonymous Pro', monospace;
+      background-color: #0a0a0a;
+      color: white;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+    }
+
+    nav {
+      position: fixed;
+      top: 0;
+      right: 20px;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+    }
+
+    nav a {
+      color: #ab4e52;
+      text-decoration: none;
+      font-size: 1.1rem;
+      margin: 10px 0;
+      transition: color 0.3s;
+    }
+
+    nav a:hover { color: #fff; }
+    
+
+header {
+  height: 60vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  background-color: #1e1e1e;
+  position: relative;
+  overflow: hidden;
+}
+
+
+    header::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%;
+  height: 100%;
+  background-image: url('Background 6.png');
+  background-size: cover;
+      filter: blur(6px); /* Puoi modificare il valore per aumentare o diminuire l'intensità della sfocatura */
+  background-position: center;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  transition: filter 0.4s ease;
+  z-index: 0;
+}
+
+
+
+
+
+
+header * {
+  position: relative;
+  z-index: 1;
+}
+
+    
+
+    header::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(10, 10, 10, 0.3); /* più scuro */
+      z-index: 1;
+      transition: background-color 0.3s ease;
+    }
+
+    header:hover::before {
+      background-color: rgba(10, 10, 10, 0.4);
+    }
+
+    header h1, header p {
+      position: relative;
+      z-index: 2;
+    }
+
+header h1 {
+  font-size: 2.5rem;
+  font-weight: 400; /* più sottile ed elegante */
+  margin-bottom: 10px;
+  color: white; /* testo principale nitido */
+  letter-spacing: 3px;
+  text-shadow: 
+    0 0 5px rgba(0,0,0,0.3),
+    0 0 10px rgba(0,0,0,0.2),
+    0 0 15px rgba(0,0,0,0.1);
+}
+
+
+
+  header p {
+  font-size: 1.1rem;
+  font-weight: 400; /* più elegante e sottile */
+  color: white; /* testo principale nitido */
+  text-shadow: 
+    0 0 3px rgba(0,0,0,0.3),
+    0 0 6px rgba(0,0,0,0.2),
+    0 0 9px rgba(0,0,0,0.1);
+}
+
+
+    .content {
+      padding: 60px 20px;
+      max-width: 1200px;
+      margin: 0 auto;
+      opacity: 0;
+      transform: translateY(20px);
+      transition: all 0.5s ease-out;
+    }
+
+    .content.active {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .content h2 {
+      font-size: 2rem;
+      color: #ab4e52;
+      margin-bottom: 20px;
+      text-align: left;
+      opacity: 0;
+      transform: translateX(-100px);
+      transition: transform 0.5s ease, opacity 0.5s ease;
+    }
+
+    .content.active h2 {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    .about-container {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 40px;
+    }
+
+    .about-text {
+      flex: 1;
+      color: #bbb;
+    }
+
+    .about-image {
+      width: 300px;
+      height: 300px;
+      background-color: #333;
+      border: 2px dashed #ab4e52;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: #777;
+      font-size: 1rem;
+      transition: transform 0.5s ease;
+    }
+
+    .about-image:hover {
+      transform: scale(1.1);
+    }
+
+    .video-section {
+      padding: 60px 20px;
+      opacity: 0;
+      transform: translateY(20px);
+      transition: all 0.5s ease-out;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .video-section.active {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .video-section h2 {
+      color: #ab4e52;
+      font-size: 2rem;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    .video-wrapper {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 40px;
+      flex-wrap: wrap;
+    }
+
+    .video-item {
+      width: 100%;
+      max-width: 800px;
+      border: 2px dashed #ab4e52;
+      padding: 10px;
+      transition: box-shadow 0.3s ease;
+    }
+
+    .video-item.glow {
+      box-shadow: 0 0 20px #ab4e52, 0 0 40px #ab4e52;
+    }
+
+    .video-description {
+      width: 100%;
+      text-align: center;
+      font-size: 1rem;
+      color: #aaa;
+      margin-bottom: 20px;
+    }
+
+    footer {
+      background-color: #111;
+      color: #888;
+      padding: 20px;
+      font-size: 0.9rem;
+      text-align: center;
+    }
+
+    section { display: none; scroll-margin-top: 80px; } /* scroll-margin: la sezione non finisce sotto il menu fisso */
+    section.active { display: block; }
+
+    
+
+/* Per applicare un effetto fade-in al caricamento */
+body {
+  opacity: 0;  /* Impostiamo l'iniziale invisibilità */
+  transition: opacity 1s ease-in-out;  /* Transizione dell'opacità */
+}
+
+/* Quando il contenuto è completamente caricato, rendiamo visibile il body */
+body.loaded {
+  opacity: 1;
+}
+
+/* Transizioni per altre sezioni */
+header, section, footer, .content, .video-item {
+  opacity: 0;
+  transition: opacity 1s ease-in-out;
+}
+
+body.loaded header,
+body.loaded section,
+body.loaded footer,
+body.loaded .content,
+body.loaded .video-item {
+  opacity: 1;
+}
+
+    
+
+
+nav a {
+  color: #ab4e52; /* Colore del testo, puoi cambiarlo se vuoi */
+  text-shadow: 0 0 6px rgba(255, 255, 255, 0.8); /* Glow bianco */
+  font-weight: bold;
+  text-decoration: none;
+  font-size: 18px;
+}
+
+
+
+
+    
+
+/* Impostazioni generali per il menu di navigazione */
+nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  background-color: rgba(0, 0, 0, 0.5); /* Trasparenza */
+  backdrop-filter: blur(10px); /* Sfocatura dello sfondo per un effetto moderno */
+  padding: 10px 20px;
+  z-index: 1000; /* Assicurati che il menu sia sopra gli altri contenuti */
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2); /* Leggera ombra per separare il menu dal contenuto */
+  transition: background-color 0.3s ease; /* Transizione morbida per il cambio di colore */
+}
+
+/* Container per i link del menu */
+.menu-container {
+  display: flex;
+  justify-content: space-around;
+  width: 100%;
+  align-items: center;
+}
+
+/* Link del menu */
+.nav-link {
+  color: white;
+  text-decoration: none;
+  font-size: 18px;
+  padding: 10px;
+  transition: color 0.3s ease, transform 0.3s ease; /* Transizione per il colore e l'effetto hover */
+  display: block;
+}
+
+/* Hover del link del menu */
+.nav-link:hover {
+  color: #bbebbd; /* Colore  */
+  transform: translateY(-2px); /* Effetto di movimento su hover */
+}
+
+/* Icona del menu per dispositivi mobili */
+.menu-toggle {
+  display: none; /* Mostriamo solo su mobile */
+  background-color: transparent;
+  border: none;
+  color: white;
+  font-size: 30px;
+  cursor: pointer;
+}
+
+/* Media query per dispositivi mobili */
+@media screen and (max-width: 768px) {
+  .menu-container {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    background-color: rgba(0, 0, 0, 0.8); /* Un po' più scuro su mobile */
+    backdrop-filter: none; /* Rimuoviamo lo sfondo sfocato su mobile */
+    padding: 20px 0;
+  }
+
+  .menu-container.open {
+    display: flex;
+  }
+
+  .menu-toggle {
+    display: block; /* Mostra il pulsante di menu su mobile */
+  }
+
+  .nav-link {
+    font-size: 20px;
+    padding: 15px 0;
+    width: 100%;
+    text-align: center;
+    transition: none; /* Rimuoviamo la transizione su hover */
+  }
+}
+
+
+    
+
+.header {
+  background-image: url('path_to_your_image/Progetto_senza_titolo.png');
+  height: 100vh;
+  background-attachment: fixed;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  position: relative;
+  transition: background-color 0.5s ease; /* Transizione per l'effetto */
+}
+
+/* Aggiungi una prospettiva all'elemento dell'header per ottenere l'effetto 3D */
+.header {
+  perspective: 1000px; /* Aggiunge profondità all'elemento */
+  transition: transform 0.5s ease-in-out; /* Aggiungi una transizione fluida */
+}
+
+/* Applicare il movimento 3D quando il mouse passa sopra l'header */
+.header:hover {
+  transform: rotateY(15deg) rotateX(15deg); /* Effetto di rotazione su entrambi gli assi */
+}
+
+
+
+
+
+    
+/* CSS base per la finestra a schermo intero */
+.full-screen-container {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.8);
+  display: none;
+  justify-content: center;
+  align-items: center;
+  z-index: 9999;
+}
+
+.full-screen-content {
+  display: flex;
+  width: 80%;
+  height: 80%;
+  background-color: #fff;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.full-screen-left {
+  width: 60%;
+  height: 100%;
+  background-color: #000;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.full-screen-left video {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.full-screen-right {
+  width: 40%;
+  padding: 20px;
+  color: #000000;
+  overflow-y: auto;
+}
+
+.full-screen-right h1 {
+  color: #000000;
+  font-size: 2rem;
+  margin-bottom: 15px;
+}
+
+.full-screen-right p {
+  color: #000000;
+  font-size: 1.2rem;
+  line-height: 1.5;
+  margin-bottom: 20px;
+}
+
+.close-full-screen {
+  background-color: #ab4e52;
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  cursor: pointer;
+  font-size: 1rem;
+  border-radius: 5px;
+  position: absolute;
+  bottom: 20px;
+  right: 20px;
+}
+
+.close-full-screen:hover {
+  background-color: #ab4e52;
+}
+
+/* Riquadri iniziali */
+.about-links-container {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 40px;
+}
+
+.about-box {
+  width: 300px;
+  height: 200px;
+  border-radius: 12px;
+  overflow: hidden;
+  position: relative;
+  text-decoration: none;
+  color: white;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+  transition: transform 0.3s ease;
+}
+
+.about-box:hover {
+  transform: scale(1.03);
+}
+
+.about-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: brightness(0.6);
+}
+
+.about-box span {
+  color: #FFFFFF;
+  position: absolute;
+  bottom: 15px;
+  left: 15px;
+  font-size: 1.2rem;
+  font-weight: bold;
+  z-index: 2;
+}
+
+
+
+
+/* Finestra a schermo intero */
+.full-screen-container {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.8);
+  justify-content: center;
+  align-items: center;
+  z-index: 999;
+}
+
+.full-screen-content {
+  display: flex;
+  width: 90%;
+  height: 90%;
+  max-width: 1200px;
+  max-height: 800px;
+}
+
+.full-screen-left {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.full-screen-right {
+  flex: 1;
+  padding: 20px;
+  color: white;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+video {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+/* Media queries per dispositivi mobili */
+@media (max-width: 768px) {
+  .full-screen-content {
+    flex-direction: column;  /* Schermo verticale su mobile */
+  }
+
+  .full-screen-left,
+  .full-screen-right {
+    width: 100%;
+    height: auto;
+  }
+
+  video {
+    width: 100%;
+    height: auto;  /* Mantiene il video proporzionato */
+  }
+}
+
+
+
+.desktop-embed-container {
+  display: flex;
+  justify-content: center;
+  gap: 30px;
+  flex-wrap: wrap; /* Consente di andare a capo su schermi piccoli */
+  margin-top: 30px;
+}
+
+.desktop-embed-container > div {
+  flex: 1 1 30%;
+  min-width: 280px;
+}
+
+
+
+
+
+
+
+    .featured-projects-container {
+  display: flex;
+  gap: 40px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin: 40px 0 60px 0;
+}
+
+.featured-project {
+  position: relative;
+  width: 400px;
+  height: 300px;
+  border-radius: 20px;
+  overflow: hidden;
+  cursor: pointer;
+  box-shadow: 0 0 30px rgba(171, 78, 82, 0.5);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.featured-project img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: brightness(0.5);
+  transition: transform 0.3s ease, filter 0.3s ease;
+}
+
+.featured-project:hover img {
+  transform: scale(1.1);
+  filter: brightness(0.6);
+}
+
+.featured-project .overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  color: white;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 20px;
+  background: transparent; /* niente scuro */
+  transition: background 0.3s ease;
+}
+
+.featured-project:hover .overlay {
+  background: transparent; /* niente scuro anche all'hover */
+}
+
+
+.featured-project .overlay h2 {
+  text-shadow: 0 1px 2px rgba(0,0,0,0.7);
+}
+
+
+.featured-project .overlay h2,
+.featured-project .overlay p {
+  color: white;       /* testo bianco */
+  font-weight: 300;   /* più sottile ed elegante */
+  text-shadow: none;  /* niente contorno/ombra */
+  font-family: 'Anonymous Pro', monospace;
+}
+
+
+
+
+
+    
+
+
+
+    
+    
+
+/* ===== Spaziatura del testo ===== */
+section p { line-height: 1.5; }
+.about-text p { margin-bottom: 12px; }
+.about-text p:last-child { margin-top: 18px; margin-bottom: 0; }
+#skills > p { margin-bottom: 6px; }
+#skills h3, #sounddesign h3 { margin-bottom: 18px; line-height: 1.4; }
+#skills h4 { margin-bottom: 12px; }
+.video-description { line-height: 1.5; max-width: 760px; margin-left: auto; margin-right: auto; }
+#mymusic > p, #contact > p { margin-bottom: 16px; }
+
+/* ===== Leggibilità del titolo in alto ===== */
+header::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 60% 70% at center, rgba(10,10,10,0.6) 0%, rgba(10,10,10,0.3) 60%, rgba(10,10,10,0.15) 100%),
+    linear-gradient(to bottom, rgba(10,10,10,0) 65%, #0a0a0a 100%);
+}
+header h1 {
+  font-weight: 700;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.5), 0 0 24px rgba(0,0,0,0.6);
+}
+header h1::after {
+  content: '';
+  display: block;
+  width: 60px;
+  height: 2px;
+  margin: 14px auto 0;
+  background: #ab4e52;
+  box-shadow: 0 0 10px rgba(171,78,82,0.8);
+}
+header p {
+  font-size: 1.2rem;
+  letter-spacing: 2px;
+  text-shadow: 0 1px 3px rgba(0,0,0,0.7), 0 0 14px rgba(0,0,0,0.6);
+}
+
+/* La finestra video sta sopra al menu */
+.full-screen-container { z-index: 2000 !important; }
+
+/* ===== Ottimizzazione telefono ===== */
+@media screen and (max-width: 768px) {
+  header { height: 45vh; min-height: 300px; padding: 60px 16px 0; }
+  header::before { background-attachment: scroll; }
+  header h1 { font-size: 1.6rem; letter-spacing: 2px; line-height: 1.3; }
+  header p { font-size: 1rem; margin-top: 6px; }
+
+  .content, .video-section { padding: 40px 16px; }
+  .content h2, .video-section h2 { font-size: 1.6rem; }
+
+  .featured-projects-container { gap: 16px !important; margin: 10px 0 40px !important; }
+  .featured-project { flex: 1 1 100% !important; width: 100%; height: 200px; }
+  .featured-project .overlay h2 { font-size: 1.3rem; line-height: 1.3; }
+
+  .about-photo img { max-width: 240px !important; }
+  .about-container { gap: 24px !important; }
+  .about-links-container { gap: 16px; }
+  .about-box { width: 100%; max-width: 400px; height: 180px; }
+
+  .desktop-only { display: none; }
+  #contact > p { line-height: 2; }
+  #contact input, #contact textarea, #contact button { font-size: 16px; } /* evita lo zoom automatico su iPhone */
+
+  .full-screen-content { flex-direction: column; width: 94%; height: auto; max-height: 90vh; overflow-y: auto; border-radius: 10px; }
+  .full-screen-left { flex: none; background: #000; }
+  .full-screen-right { flex: none; padding: 16px; }
+  .full-screen-right h1 { font-size: 1.3rem; }
+  .full-screen-right p { font-size: 1rem; }
+  .full-screen-left video { max-height: 55vh; }
+  .close-full-screen { position: static; margin-top: 4px; align-self: flex-end; }
+}
+  </style>
+</head>
+<body>
+
+<nav>
+  <!-- Bottone per aprire/chiudere il menu su mobile -->
+  <button class="menu-toggle">&#9776;</button> <!-- Icona hamburger -->
+  
+  <!-- Links del menu -->
+  <div class="menu-container">
+    <a href="#aboutme" class="nav-link">About Me</a>
+    <a href="#skills" class="nav-link">Skills</a>
+    <a href="#demoreel" class="nav-link">Demo Reel</a>
+    <a href="#sounddesign" class="nav-link">Game Audio</a>
+    <a href="#animationprojects" class="nav-link">Animation Projects</a>
+    <a href="#mymusic" class="nav-link">My Music</a>
+    <a href="#contact" class="nav-link">Contact</a>
+  </div>
+</nav>
+
+  
+
+
+  <header>
+    <h1>IVAN BRUGOLO - CREATIVE PORTFOLIO</h1>
+    <p>Take a peek at my ideas</p>
+  </header>
+
+
+
+<section class="content active" id="aboutme" style="background-color: transparent; padding: 40px 20px;">
+
+  <!-- Featured Projects subito all'inizio della sezione -->
+  <div class="featured-projects-container" style="display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; margin-bottom: 40px;">
+    <a href="#" class="featured-project" data-target="featured1" style="flex: 1 1 45%; text-align: center; position: relative;">
+      <img src="glowbe.png" alt="UX Audio Design for Glowbe Speaker" style="width: 100%; border-radius: 12px;">
+      <div class="overlay" style="position: absolute; bottom: 15px; left: 15px; color: white; text-align: left;">
+        <h2>UX Audio Design for Glowbe Speaker</h2>
+        <p></p>
+      </div>
+    </a>
+    <a href="#" class="featured-project" data-target="featured2" style="flex: 1 1 45%; text-align: center; position: relative;">
+      <img src="F4Thumbnail.jpg" alt="Sound Design for Fantastic 4: First Steps ADV" style="width: 100%; border-radius: 12px;">
+      <div class="overlay" style="position: absolute; bottom: 15px; left: 15px; color: white; text-align: left;">
+        <h2>Sound Design for Fantastic 4: First Steps ADV</h2>
+        <p></p>
+      </div>
+    </a>
+  </div>
+
+
+  
+  <h2>About Me</h2>
+
+
+
+  <!-- Bio -->
+  <div class="about-container" style="display: flex; flex-wrap: wrap; gap: 30px; align-items: center; background-color: transparent;">
+    <div class="about-photo" style="flex: 1 1 35%; text-align: center;">
+      <img src="foto2.jpg" alt="Ivan Portrait" style="width: 100%; max-width: 300px; border-radius: 15px; box-shadow: 0 0 15px rgba(0,0,0,0.3);">
+    </div>
+    <div class="about-text" style="flex: 1 1 60%;">
+      <p>I'm Ivan, a 26-year-old musician and sound designer, deeply passionate about video games, music and everything audio.</p>
+      <p>Ever since I was a kid, I've been studying how music and sound were implemented in the games I played, trying to understand what made them so impactful and memorable.</p>
+      <p>I studied Music &amp; Sound Design at MOHOLE (Milan) and earned a BA in both fields.</p>
+      <p>As a musician, I also like to bring melodic elements into my sound design, to support the narrative and get even more creative results out of an image!</p>
+      <p><a href="https://drive.google.com/file/d/1IKHxvvReS8qWPOquf-zDN7ZPqMytffFB/view?usp=drive_link" style="color: #ab4e52;">Check my CV</a></p>
+    </div>
+  </div>
+
+  <!-- Check More -->
+  <div class="about-links-container" style="margin-top: 40px;">
+    <a href="#" class="about-box" data-target="project1">
+      <img src="game.png" alt="project1" />
+      <span>Check more</span>
+    </a>
+    <a href="#" class="about-box" data-target="project2">
+      <img src="animation.png" alt="project1" />
+      <span>Check more</span>
+    </a>
+  </div>
+
+  <!-- Full-screen video container -->
+  <div id="full-screen-container" class="full-screen-container">
+    <div class="full-screen-content">
+      <div class="full-screen-left">
+        <video id="full-screen-video" width="100%" height="100%" autoplay controls loop>
+          <source id="video-source" src="" type="video/mp4">
+        </video>
+      </div>
+      <div class="full-screen-right">
+        <h1 id="full-screen-title">Title</h1>
+        <p id="full-screen-text">More Projects</p>
+        <button id="close-full-screen" class="close-full-screen">Close</button>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+
+  <section class="video-section" id="demoreel">
+    <h2>Demo Reel</h2>
+    <div class="video-wrapper">
+      <div class="video-item" id="videoContainer1">
+        <video width="100%" id="video1" controls>
+          <source src="Demoreel.mp4" type="video/mp4">
+          Your browser does not support the video tag.
+        </video>
+      </div>
+    </div>
+    <div class="video-description">This is a representative video of my main work.</div>
+  </section>
+
+  <section class="content" id="skills">
+    <h2>Skills</h2>
+    <p>- Sound Design for video games and animations</p>
+    <p>- Music composition</p>
+    <p>- Experience with audio software like Ableton, FL Studio, Reaper, Pro Tools</p>
+    <p>- Audio editing, Foley and Mixing</p>
+
+<div style="text-align: center; margin-top: 50px;">
+  <h3>Check out my LinkedIn posts</h3>
+  <div style="display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap;">
+    <div style="flex: 1 1 48%; min-width: 300px;">
+      <h4>Playing with Roli Seaboard</h4>
+      <iframe src="https://www.linkedin.com/embed/feed/update/urn:li:ugcPost:7317858027028529152" width="100%" height="600" style="border: none;" allowfullscreen="" title="Embedded post 1"></iframe>
+    </div>
+    <div style="flex: 1 1 48%; min-width: 300px;">
+      <h4>Playing with Roli Seaboard</h4>
+      <iframe src="https://www.linkedin.com/embed/feed/update/urn:li:ugcPost:7310989873555922944" width="100%" height="600" style="border: none;" allowfullscreen="" title="Embedded post 2"></iframe>
+    </div>
+  </div>
+</div>
+
+
+
+
+    
+  </section>
+
+<section class="video-section" id="sounddesign">
+  <h2>Game Audio</h2>
+  <div style="text-align: center; margin-bottom: 30px;">
+    <p style="font-size: 1.1rem; color: #ccc;">
+      I’m currently working on the Music and the Sound Design for a videogame.<br><br>
+      I will update this page once I have more material and implementations to show.<br><br>
+      Meanwhile, enjoy a funny Character voices creation process and the first glimpse<br class="desktop-only">
+      of a trailer with my music!
+    </p>
+  </div>
+
+  <div class="video-wrapper" style="gap: 20px; flex-wrap: wrap;">
+    <div class="video-item" id="videoContainer4" style="flex: 1 1 48%;">
+      <video width="100%" id="video4" controls>
+        <source src="My Video.mp4" type="video/mp4">
+        Your browser does not support the video tag.
+      </video>
+    </div>
+
+    <div class="video-item" id="videoContainer5" style="flex: 1 1 48%;">
+      <video width="100%" id="video5" controls>
+        <source src="Whispering Woods Game Trailer.mp4" type="video/mp4">
+        Your browser does not support the video tag.
+      </video>
+    </div>
+  </div>
+
+  <div class="video-description" style="margin-top: 60px;">
+    I'm currently working on the complete audio design for a dark, atmospheric
+    platformer inspired by INSIDE. My role includes creating immersive sound effects,
+    dynamic music, and ambient soundscapes that support the game’s emotional tone and
+    narrative pacing. The project focuses heavily on minimalism and tension, allowing
+    sound to play a key role in storytelling and world-building.
+  </div>
+  <div class="video-wrapper">
+    <div class="video-item" id="videoContainer6">
+      <video width="100%" id="video6" controls>
+        <source src="inverta.mp4" type="video/mp4">
+        Your browser does not support the video tag.
+      </video>
+    </div>
+  </div>
+  
+
+<style>
+  /* Nasconde o mostra gli iframe a seconda della larghezza dello schermo */
+  .embed-desktop {
+    display: block;
+  }
+  .embed-mobile {
+    display: none;
+  }
+
+  @media (max-width: 768px) {
+    .embed-desktop {
+      display: none;
+    }
+    .embed-mobile {
+      display: block;
+    }
+  }
+</style>
+
+
+
+  
+  <style>
+  /* Nascondi la versione embed su desktop */
+  @media (min-width: 768px) {
+    .mobile-embed {
+      display: none;
+    }
+    .desktop-embed-container {
+      display: flex;
+      gap: 20px;
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+    .desktop-embed-container > div {
+      flex: 1 1 48%;
+    }
+  }
+
+  /* Nascondi la versione desktop su mobile */
+  @media (max-width: 767px) {
+    .desktop-embed-container {
+      display: none;
+    }
+    .mobile-embed iframe {
+      width: 100%;
+    }
+  }
+</style>
+
+<div style="text-align: center; margin-top: 50px;">
+  <h3 style="margin-bottom: 20px;">Check out the Sound Libraries I created with a Gaming Studio on Itch.io</h3>
+  <p style="margin-bottom: 30px;">Explore my work and support my projects by playing or downloading them!</p>
+
+
+  <!-- Versione desktop con la pagina completa -->
+<div class="desktop-embed-container">
+  <div>
+    <h4 style="margin-bottom: 10px;">Medieval Ambience Library</h4>
+    <iframe src="https://itch.io/embed/3460053" width="100%" height="600" style="border: none;"></iframe>
+  </div>
+  <div>
+    <h4 style="margin-bottom: 10px;">Ethnic Tribal Library</h4>
+    <iframe src="https://itch.io/embed/3403139" width="100%" height="600" style="border: none;"></iframe>
+  </div>
+  <div>
+    <h4 style="margin-bottom: 10px;">Foley and Texture Library</h4>
+    <iframe src="https://itch.io/embed/3490902" width="100%" height="600" style="border: none;"></iframe>
+  </div>
+</div>
+
+
+
+  <!-- Versione mobile con gli embed ufficiali -->
+  <div class="mobile-embed">
+    <div style="margin-bottom: 30px;">
+      <h4 style="margin-bottom: 10px;">Medieval Library</h4>
+      <iframe src="https://itch.io/embed/3460053" height="167" frameborder="0" style="width: 100%;">
+        <a href="https://jabszgamingstudios.itch.io/thefabledlute">The Fabled Lute</a>
+      </iframe>
+    </div>
+    <div>
+      <h4 style="margin-bottom: 10px;">Ethnic Tribal Library</h4>
+      <iframe src="https://itch.io/embed/3403139" height="167" frameborder="0" style="width: 100%;">
+        <a href="https://jabszgamingstudios.itch.io/theforgottentones">The Forgotten Tones</a>
+      </iframe>
+    </div>
+    <div>
+  <h4 style="margin-bottom: 10px;">Foley and Texture Library</h4>
+  <iframe src="https://itch.io/embed/3490902" height="167" frameborder="0" style="width: 100%;">
+    <a href="https://jabszgamingstudios.itch.io/terra-form">Terra-Form</a>
+  </iframe>
+</div>
+
+  </div>
+</div>
+
+
+
+
+
+
+
+
+
+</section>
+
+
+
+
+
+
+<section class="video-section" id="animationprojects">
+  <h2>Animation Projects</h2>
+  <div style="text-align: center; margin-bottom: 30px;">
+    <p style="font-size: 1.1rem; color: #ccc;">
+      Animations scenes I reinvented with my own touch.<br>
+      <span style="font-size: 0.9rem; color: #777;">(animations by KIECA)</span>
+    </p>
+  </div>
+
+  <!-- Riga con i primi due video affiancati -->
+  <div style="display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; margin-bottom: 20px;">
+    <div class="video-item" style="flex: 1 1 45%; max-width: 500px;">
+      <video width="100%" controls>
+        <source src="luffy vs lucci.mp4" type="video/mp4">
+        Your browser does not support the video tag.
+      </video>
+    </div>
+    <div class="video-item" style="flex: 1 1 45%; max-width: 500px;">
+      <video width="100%" controls>
+        <source src="law vs kurohige.mp4" type="video/mp4">
+        Your browser does not support the video tag.
+      </video>
+    </div>
+  </div>
+
+    <div class="video-description" style="margin-top: 60px;">
+    Sound Design &amp; Music for <br> Animations - FriendnPal
+  </div>
+  <div class="video-wrapper">
+    <div class="video-item" id="videoContainer7">
+      <video width="100%" id="video7" controls>
+        <source src="friendnpalanim.mp4" type="video/mp4">
+        Your browser does not support the video tag.
+      </video>
+    </div>
+  </div>
+</section>
+
+
+
+    <!-- Sezione My Music con SoundCloud -->
+  <section class="content" id="mymusic">
+    <h2>My Music</h2>
+    <p>Check out my music on SoundCloud. Enjoy the sounds!</p>
+
+    <!-- Embed di SoundCloud -->
+  <iframe width="100%" height="166" scrolling="no" frameborder="no" 
+    src="https://w.soundcloud.com/player/?url=https%3A//soundcloud.com/hvnhvnn&color=%23ff5500&auto_play=false&hide_related=false&show_comments=true&show_user=true&show_reposts=false&show_teaser=true&visual=true"></iframe>
+
+  </section>
+
+
+
+<section class="content" id="contact">
+  <h2>Contact</h2>
+  <p>
+    <a href="https://www.linkedin.com/in/ivanbrugolo/" style="color: #ab4e52;">LinkedIn</a> |
+    <a href="https://soundcloud.com/hvnhvnn" style="color: #ab4e52;">SoundCloud</a> |
+    <a href="https://www.instagram.com/eeh.van/" style="color: #ab4e52;">Instagram</a> |
+    <a href="mailto:ivanbrugolo@gmail.com" style="color: #ab4e52;">Email</a>
+  </p>
+  <form action="https://formspree.io/f/movdawdk" method="POST" style="margin-top: 30px; display: flex; flex-direction: column; gap: 15px; max-width: 500px;">
+    <input type="text" name="name" placeholder="Your Name" required style="padding: 10px; background: #1e1e1e; color: white; border: 1px solid #ab4e52;">
+    <input type="email" name="_replyto" placeholder="Your Email" required style="padding: 10px; background: #1e1e1e; color: white; border: 1px solid #ab4e52;">
+    <textarea name="message" placeholder="Your Message" required rows="5" style="padding: 10px; background: #1e1e1e; color: white; border: 1px solid #ab4e52;"></textarea>
+    <button type="submit" style="padding: 10px; background-color: #ab4e52; color: white; border: none; cursor: pointer;">Send</button>
+  </form>
+</section>
+
+  <footer>
+    &copy; 2025 Creative Portfolio - Created by Me
+  </footer>
+
+  <script>
+    const header = document.querySelector('header');
+
+    header.addEventListener('mousemove', (e) => {
+      const { width, height } = header.getBoundingClientRect();
+      const x = e.clientX - width / 2;
+      const y = e.clientY - height / 2;
+      header.style.backgroundPosition = `${50 - x / width * 10}% ${50 - y / height * 10}%`;
+    });
+
+    const links = document.querySelectorAll('.nav-link');
+    const sections = document.querySelectorAll('section');
+    const DEFAULT_SECTION = 'aboutme';
+
+    // Mostra la sezione con l'id indicato (se non esiste, torna ad About Me)
+    const showSection = (id, scroll) => {
+      let target = document.getElementById(id);
+      if (!target || target.tagName !== 'SECTION') {
+        target = document.getElementById(DEFAULT_SECTION);
+      }
+
+      sections.forEach(section => section.classList.remove('active'));
+      target.classList.add('active');
+
+      if (scroll) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    };
+
+    // Clic sul menu: mostra la sezione E aggiorna l'indirizzo (es. .../#mymusic)
+    links.forEach(link => {
+      link.addEventListener('click', e => {
+        e.preventDefault();
+        const id = link.getAttribute('href').substring(1);
+        if (location.hash !== '#' + id) {
+          history.pushState(null, '', '#' + id);
+        }
+        showSection(id, true);
+      });
+    });
+
+    // Apertura del sito da un link con sezione (es. tuosito.it/#sounddesign)
+    if (location.hash) {
+      showSection(location.hash.substring(1), false);
+      window.addEventListener('load', () => {
+        document.getElementById(location.hash.substring(1))?.scrollIntoView({ block: 'start' });
+      });
+    }
+
+    // Tasti Avanti/Indietro del browser
+    window.addEventListener('popstate', () => {
+      showSection(location.hash.substring(1) || DEFAULT_SECTION, true);
+    });
+
+    // GLOW EFFECT for all videos
+    const setupGlow = (videoId, containerId) => {
+      const video = document.getElementById(videoId);
+      const container = document.getElementById(containerId);
+      if (!video || !container) return; // evita errori se il video non esiste
+      video.addEventListener('play', () => container.classList.add('glow'));
+      video.addEventListener('pause', () => container.classList.remove('glow'));
+      video.addEventListener('ended', () => container.classList.remove('glow'));
+    };
+
+    setupGlow("video1", "videoContainer1");
+    setupGlow("video2", "videoContainer2");
+    setupGlow("video3", "videoContainer3");
+    setupGlow("video4", "videoContainer4");
+    setupGlow("video5", "videoContainer5");
+    setupGlow("video6", "videoContainer6");
+    setupGlow("video7", "videoContainer7");
+  </script>
+  
+
+<!-- Sezione per effetti sonori dei clic -->
+<section class="click-sound-section">
+  <h2>Interactive Sound Effects</h2>
+  <p>Click anywhere on this page to hear a random sound effect!</p>
+</section>
+
+
+<!-- Aggiungi gli audio dei suoni del click -->
+<audio id="click-sound-1" src="click-sound-1.mp3" preload="auto"></audio>
+<audio id="click-sound-2" src="click-sound-2.mp3" preload="auto"></audio>
+<audio id="click-sound-3" src="click-sound-3.mp3" preload="auto"></audio>
+
+<script>
+  // Seleziona tutti gli elementi audio
+  const clickSounds = [
+    document.getElementById('click-sound-1'),
+    document.getElementById('click-sound-2'),
+    document.getElementById('click-sound-3')
+  ];
+
+  // Imposta il volume per tutti i suoni
+  clickSounds.forEach(sound => {
+    sound.volume = 0.3;  // Regola il volume a tua preferenza
+  });
+
+  // Funzione per selezionare e riprodurre un suono random
+  const playRandomClickSound = () => {
+    // Seleziona un indice casuale
+    const randomIndex = Math.floor(Math.random() * clickSounds.length);
+    
+    // Riproduce il suono casuale
+    clickSounds[randomIndex].play();
+  };
+
+  // Aggiungi l'evento 'click' a tutti gli elementi che vuoi riproducano il suono
+  document.querySelectorAll('a, button').forEach(element => {
+    element.addEventListener('click', playRandomClickSound);
+  });
+
+  // Opzionale: Aggiungi l'effetto anche sui link di navigazione
+  document.querySelectorAll('.nav-link').forEach(link => {
+    link.addEventListener('click', playRandomClickSound);
+  });
+</script>
+
+
+    <!-- Aggiungi il codice JavaScript per il fade-in qui -->
+  <script>
+    window.addEventListener('load', () => {
+      document.body.classList.add('loaded');
+    });
+  </script>
+
+
+    <script>
+const menuToggle = document.querySelector('.menu-toggle');
+const menuContainer = document.querySelector('.menu-container');
+const menuLinks = document.querySelectorAll('.nav-link');
+
+// Aggiungi un listener per il bottone hamburger
+menuToggle.addEventListener('click', function() {
+  menuContainer.classList.toggle('open');
+});
+
+// Aggiungi un listener a ciascun link del menu per chiudere il menu dopo il clic
+menuLinks.forEach(link => {
+  link.addEventListener('click', function() {
+    if (menuContainer.classList.contains('open')) {
+      menuContainer.classList.remove('open');
+    }
+  });
+});
+
+
+  </script>
+
+
+
+
+<script>
+
+  
+document.addEventListener('DOMContentLoaded', function() {
+  const aboutBoxes = document.querySelectorAll('.about-box');
+  const featuredProjects = document.querySelectorAll('.featured-project');
+  const allBoxes = [...aboutBoxes, ...featuredProjects]; // Unisce tutti i riquadri
+
+  const fullScreenContainer = document.getElementById('full-screen-container');
+  // Sposta la finestra video fuori dalla sezione, così resta sempre al centro dello schermo
+  document.body.appendChild(fullScreenContainer);
+  const closeFullScreenBtn = document.getElementById('close-full-screen');
+  const fullScreenTitle = document.getElementById('full-screen-title');
+  const fullScreenText = document.getElementById('full-screen-text');
+  const fullScreenVideo = document.getElementById('full-screen-video');
+  const videoSource = document.getElementById('video-source');
+
+  allBoxes.forEach(box => {
+    box.addEventListener('click', function(event) {
+      event.preventDefault();
+      const target = box.getAttribute('data-target');
+
+      // Modifica il contenuto in base al progetto selezionato
+      if (target === 'project1') {
+        fullScreenTitle.textContent = 'Sound Re-Design';
+        fullScreenText.textContent = 'Creative Sound Design applied to animation to change the atmosphere';
+        videoSource.src = 'Its fun to make these.mp4';
+        fullScreenVideo.setAttribute('poster', 'ItsFunThumbnail.jpg');
+      } else if (target === 'project2') {
+        fullScreenTitle.textContent = 'Sound Re-Design';
+        fullScreenText.textContent = 'I picked this scene because the Elden Beast gave me a lot of creative freedom and ideas. Creating sounds for something abstract is always helpful for experimenting and learning';
+        videoSource.src = 'elden beast link.mp4';
+        fullScreenVideo.setAttribute('poster', 'EldenBeastThumbnail.jpg');
+      } else if (target === 'featured1') {
+        fullScreenTitle.textContent = 'UX Audio Design for Glowbe Speaker';
+        fullScreenText.textContent = 'Designing all the sound effects for the Glowbe Reactive Speaker.';
+        videoSource.src = 'glowbevideo.mp4';
+        fullScreenVideo.setAttribute('poster', 'glowbe.png');
+      } else if (target === 'featured2') {
+        fullScreenTitle.textContent = 'Sound Design for Fantastic 4: First Steps ad';
+        fullScreenText.textContent = 'Sound Design and Sound Editing of the Italian ad for the Fantastic 4: First Steps Movie';
+        videoSource.src = 'F4PromoLongVersion.mp4';
+        fullScreenVideo.setAttribute('poster', 'F4Thumbnail.jpg');
+      }
+
+      // Mostra la finestra a schermo intero
+      fullScreenContainer.style.display = 'flex';
+      fullScreenVideo.load();
+      fullScreenVideo.play();
+    });
+  });
+
+  // Chiusura finestra a schermo intero
+  closeFullScreenBtn.addEventListener('click', function() {
+    fullScreenContainer.style.display = 'none';
+    fullScreenVideo.pause();
+  });
+
+  window.addEventListener('click', function(e) {
+    if (e.target === fullScreenContainer) {
+      fullScreenContainer.style.display = 'none';
+      fullScreenVideo.pause();
+    }
+  });
+});
+</script>
+
+
+
+
+  
+</body>
+</html>
