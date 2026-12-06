@@ -181,6 +181,9 @@
       .icon .tile { width: 50px !important; height: 50px !important; border-radius: 13px !important; }
       .icon span { font-size: .72rem; }
     }
+    @media (max-width: 768px) {
+      .icons { opacity: calc(1 - var(--focus, 0) * .88); transition: opacity .2s; }
+    }
     @media (prefers-reduced-motion: reduce) {
       .win, .win.closing { animation: none; }
       .meter i { animation: none; height: 14px; }
@@ -1021,8 +1024,9 @@
     });
     let skyTop = 0, skyBot = R * .55;
     if (mob) {
+      // durante un accordo le icone sfumano, quindi l'effetto può usare tutta la parte alta dello schermo
       const ib = document.querySelector('#desktop .icons').getBoundingClientRect().bottom;
-      skyTop = Math.ceil(ib / bgFs) + 1; skyBot = synthBox ? synthBox.y0 - 3 : R * .55;
+      skyTop = Math.round(lerp(Math.ceil(ib / bgFs) + 1, 2, Math.min(1, focus * 1.3))); skyBot = synthBox ? synthBox.y0 - 3 : R * .55;
     }
     const skyMid = (skyTop + skyBot) / 2, skyH = Math.max(6, skyBot - skyTop);
     const skyX = mob ? C * .5 : C * .78, skyY = mob ? skyMid : R * .2;
@@ -1764,31 +1768,50 @@
     if (c < 0 || r < 0 || c >= sCols || r >= sRows) return 0;
     return sId[r * sCols + c];
   };
-  let mode = null, cur = null, sx = 0, sy2 = 0, start = null, lastTouch = performance.now();
+  // ogni dito (o il mouse) è seguito separatamente: così due dita insieme non lasciano note incastrate
+  let mode = null, lastTouch = performance.now();
+  const ptrs = new Map();                 // pointerId -> { kind, note, sx, sy, start }
+  const touchRefs = new Map();            // nota -> quante dita la tengono
+  const touchOn = n => { touchRefs.set(n, (touchRefs.get(n) || 0) + 1); if (touchRefs.get(n) === 1) noteOn(n); };
+  const touchOff = n => { const c = (touchRefs.get(n) || 0) - 1; if (c <= 0) { touchRefs.delete(n); noteOff(n); } else touchRefs.set(n, c); };
+  const allTouchOff = () => { [...touchRefs.keys()].forEach(n => noteOff(n)); touchRefs.clear(); ptrs.clear(); mode = null; stage.classList.remove('dragging'); };
   stage.addEventListener('pointerdown', e => {
-    stage.setPointerCapture(e.pointerId); lastTouch = performance.now();
-    const id = cellAt(e); sx = e.clientX; sy2 = e.clientY;
-    if (id >= ID.keyBase) { mode = 'play'; cur = BASE + id - ID.keyBase; noteOn(cur); }
-    else if (id === ID.knobWave) { mode = null; setWave((state.wave + 1) % 4); touchKnob('wave'); updateCaption(); }
-    else if (id === ID.knobCut || id === ID.knobEcho) { mode = id; start = id === ID.knobCut ? state.cut : state.verb; }
-    else { mode = 'rotate'; start = { ...target }; stage.classList.add('dragging'); }
+    try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+    lastTouch = performance.now();
+    const id = cellAt(e), P = { kind: null, note: null, sx: e.clientX, sy: e.clientY, start: null };
+    const rotating = [...ptrs.values()].some(q => q.kind === 'rotate');
+    if (id >= ID.keyBase) { P.kind = 'play'; P.note = BASE + id - ID.keyBase; touchOn(P.note); }
+    else if (id === ID.knobWave) { setWave((state.wave + 1) % 4); touchKnob('wave'); updateCaption(); }
+    else if (id === ID.knobCut || id === ID.knobEcho) { P.kind = id; P.start = id === ID.knobCut ? state.cut : state.verb; }
+    else if (!rotating) { P.kind = 'rotate'; P.start = { ...target }; stage.classList.add('dragging'); }
+    ptrs.set(e.pointerId, P); mode = 'active';
   });
   stage.addEventListener('pointermove', e => {
-    if (!mode) return; lastTouch = performance.now();
-    if (mode === 'play') {
+    const P = ptrs.get(e.pointerId); if (!P || !P.kind) return;
+    lastTouch = performance.now();
+    if (P.kind === 'play') {
       const id = cellAt(e), n = id >= ID.keyBase ? BASE + id - ID.keyBase : null;
-      if (n !== cur) { if (cur !== null) noteOff(cur); cur = n; if (n !== null) noteOn(n); }
-    } else if (mode === 'rotate') {
-      target.yaw = start.yaw + (e.clientX - sx) * .0045;
-      target.pitch = Math.max(.2, Math.min(1.25, start.pitch + (e.clientY - sy2) * .0035));
+      if (n !== P.note) { if (P.note !== null) touchOff(P.note); P.note = n; if (n !== null) touchOn(n); }
+    } else if (P.kind === 'rotate') {
+      target.yaw = P.start.yaw + (e.clientX - P.sx) * .0045;
+      target.pitch = Math.max(.2, Math.min(1.25, P.start.pitch + (e.clientY - P.sy) * .0035));
     } else {
-      const v = start + (sy2 - e.clientY) / 160;
-      if (mode === ID.knobCut) { setCut(v); touchKnob('cut'); } else { setVerb(v); touchKnob('verb'); }
+      const v = P.start + (P.sy - e.clientY) / 160;
+      if (P.kind === ID.knobCut) { setCut(v); touchKnob('cut'); } else { setVerb(v); touchKnob('verb'); }
       updateCaption();
     }
   });
-  const end = () => { if (mode === 'play' && cur !== null) noteOff(cur); cur = null; mode = null; stage.classList.remove('dragging'); };
-  stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', end);
+  const end = e => {
+    const P = ptrs.get(e.pointerId);
+    if (P && P.kind === 'play' && P.note !== null) touchOff(P.note);
+    if (P && P.kind === 'rotate') stage.classList.remove('dragging');
+    ptrs.delete(e.pointerId);
+    if (!ptrs.size) { [...touchRefs.keys()].forEach(n => noteOff(n)); touchRefs.clear(); mode = null; }   // nessun dito: tutto spento
+  };
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => stage.addEventListener(ev, end));
+  // se si cambia app o scheda, nessuna nota resta accesa
+  addEventListener('blur', () => { allTouchOff(); [...pressed].forEach(n => noteOff(n)); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { allTouchOff(); [...pressed].forEach(n => noteOff(n)); } });
   stage.addEventListener('wheel', e => { e.preventDefault(); view.zoom = Math.max(.7, Math.min(1.8, view.zoom * (e.deltaY > 0 ? .94 : 1.06))); dirty = true; }, { passive: false });
 
   addEventListener('keydown', e => {
