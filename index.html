@@ -687,6 +687,36 @@ section p { line-height: 1.5; }
 .video-description { line-height: 1.5; max-width: 760px; margin-left: auto; margin-right: auto; }
 #mymusic > p, #contact > p { margin-bottom: 16px; }
 
+/* ===== Leggibilità del titolo in alto ===== */
+header::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 60% 70% at center, rgba(10,10,10,0.6) 0%, rgba(10,10,10,0.3) 60%, rgba(10,10,10,0.15) 100%),
+    linear-gradient(to bottom, rgba(10,10,10,0) 65%, #0a0a0a 100%);
+}
+header h1 {
+  font-weight: 700;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.5), 0 0 24px rgba(0,0,0,0.6);
+}
+header h1::after {
+  content: '';
+  display: block;
+  width: 60px;
+  height: 2px;
+  margin: 14px auto 0;
+  background: #ab4e52;
+  box-shadow: 0 0 10px rgba(171,78,82,0.8);
+}
+header p {
+  font-size: 1.2rem;
+  letter-spacing: 2px;
+  text-shadow: 0 1px 3px rgba(0,0,0,0.7), 0 0 14px rgba(0,0,0,0.6);
+}
+
 /* La finestra video sta sopra al menu */
 .full-screen-container { z-index: 2000 !important; }
 
