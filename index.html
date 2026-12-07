@@ -751,6 +751,9 @@
   #moodEyes { opacity: var(--eyes, 0); mix-blend-mode: multiply; background: rgba(15,8,10,.7); }
   #moodStars { opacity: var(--stars, 0); mix-blend-mode: multiply; background: linear-gradient(180deg, rgba(15,20,55,.65), rgba(40,30,70,.3)); }
   #moodRainbow { opacity: var(--rainbow, 0); mix-blend-mode: screen; background: linear-gradient(180deg, rgba(200,230,255,.25), rgba(255,255,255,0) 60%); }
+  #moodMeteor { opacity: var(--meteor, 0); mix-blend-mode: multiply; background: linear-gradient(180deg, rgba(20,20,55,.7), rgba(50,30,70,.35)); }
+  #moodGalaxy { opacity: var(--galaxy, 0); mix-blend-mode: multiply; background: linear-gradient(160deg, rgba(15,15,45,.75), rgba(45,25,70,.45)); }
+  #moodDesert { opacity: var(--desert, 0); mix-blend-mode: soft-light; background: linear-gradient(180deg, rgba(255,180,90,.8), rgba(220,120,60,.55)); }
   #moodLeaves { opacity: var(--leaves, 0); mix-blend-mode: soft-light; background: linear-gradient(180deg, rgba(255,160,60,.6), rgba(160,80,40,.4)); }
   body.glitching #bgAscii { transform: translateX(2px); filter: hue-rotate(40deg); }
   #moodFly { opacity: var(--fly, 0); mix-blend-mode: multiply; background: linear-gradient(180deg, rgba(40,40,70,.45), rgba(40,40,70,.15)); }
@@ -889,7 +892,7 @@
   const moodSun = document.createElement('div'); moodSun.id = 'moodSun'; bgWrap.before(moodSun);
   const moodMist = document.createElement('div'); moodMist.id = 'moodMist'; bgWrap.before(moodMist);
   const moodAur = document.createElement('div'); moodAur.id = 'moodAur'; bgWrap.before(moodAur);
-  ['Dusk', 'Rain', 'Storm', 'Spiral', 'Fly', 'Flash', 'Lamp', 'Search', 'City', 'Fire', 'Eclipse', 'Planet', 'Eyes', 'Stars', 'Rainbow', 'Leaves'].forEach(n => { const d = document.createElement('div'); d.id = 'mood' + n; d.className = 'moodTint'; bgWrap.before(d); });
+  ['Dusk', 'Rain', 'Storm', 'Spiral', 'Fly', 'Flash', 'Lamp', 'Search', 'City', 'Fire', 'Eclipse', 'Planet', 'Eyes', 'Stars', 'Rainbow', 'Leaves', 'Meteor', 'Galaxy', 'Desert'].forEach(n => { const d = document.createElement('div'); d.id = 'mood' + n; d.className = 'moodTint'; bgWrap.before(d); });
   const BG = makeLayers(bgWrap);
   let bgCols, bgRows, bgChars, bgColor, bgFs, bgCw, dither;
   const bgSize = () => {
@@ -904,16 +907,16 @@
   let mx = .5; addEventListener('pointermove', e => mx = e.clientX / innerWidth);
   const sparks = []; let synthBox = null;
   const rings = [], drops = [], ripples = [], flies = [], shooting = []; let bolt = null, flashV = 0, nextBolt = 0;
-  const leavesP = [], streaks = [], bubbles = [], rockets = [], burst = []; let glitchT = 0, fireHeat = null;
+  const leavesP = [], streaks = [], bubbles = [], rockets = [], burst = [], meteors = []; let crack = null, lastCrack = 0; let glitchT = 0, fireHeat = null;
   let lastNoteTime = performance.now();
   const noteLog = [];            // ultime note suonate (per glissando e scala)
   const chordLog = [];           // ultimi accordi riconosciuti (per il II-V-I)
 
   // ---------- eventi: accordi, piantine, uccelli, comete ----------
   const mood = { chord: '', chordLife: 0, kind: '' };
-  ['sun', 'moon', 'mount', 'aur', 'star', 'dusk', 'rain', 'storm', 'spiral', 'fly', 'lamp', 'search', 'rainbow', 'leaves', 'wind', 'bubbles', 'city', 'fire', 'eclipse', 'planet', 'eyes', 'stars', 'night'].forEach(k => { mood[k] = 0; mood[k + 'T'] = 0; });
+  ['sun', 'moon', 'mount', 'aur', 'star', 'dusk', 'rain', 'storm', 'spiral', 'fly', 'lamp', 'search', 'rainbow', 'leaves', 'wind', 'bubbles', 'city', 'fire', 'eclipse', 'planet', 'eyes', 'stars', 'night', 'meteor', 'galaxy', 'desert', 'twins'].forEach(k => { mood[k] = 0; mood[k + 'T'] = 0; });
   const CHORD_NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
-  const MOODS = ['sun', 'moon', 'mount', 'aur', 'star', 'dusk', 'rain', 'storm', 'spiral', 'fly', 'lamp', 'search', 'rainbow', 'leaves', 'wind', 'bubbles', 'city', 'fire', 'eclipse', 'planet', 'eyes', 'stars', 'night'];
+  const MOODS = ['sun', 'moon', 'mount', 'aur', 'star', 'dusk', 'rain', 'storm', 'spiral', 'fly', 'lamp', 'search', 'rainbow', 'leaves', 'wind', 'bubbles', 'city', 'fire', 'eclipse', 'planet', 'eyes', 'stars', 'night', 'meteor', 'galaxy', 'desert', 'twins'];
   const setMood = (m, name) => { MOODS.forEach(k => mood[k + 'T'] = k === m ? 1 : 0); mood.chord = name; mood.chordLife = 1; mood.kind = m; };
   // Riconoscimento accordi: prova ogni nota come tonica e sceglie l'accordo che spiega TUTTE le note.
   // A parità: il più completo, poi quello con la tonica al basso (così i rivolti vengono letti bene).
@@ -924,6 +927,21 @@
     ['wind', '7sus4', [0, 5, 7, 10]], ['star', '7', [0, 4, 7, 10]], ['rain', 'm7', [0, 3, 7, 10]],
     ['rainbow', '6', [0, 4, 7, 9]], ['leaves', 'm6', [0, 3, 7, 9]], ['fly', 'add9', [0, 2, 4, 7]], ['storm', 'dim7', [0, 3, 6, 9]],
     ['rainbow', '6/9', [0, 4, 7, 9, 2]], ['moon', 'm(add9)', [0, 3, 7, 2]], ['dusk', 'maj7', [0, 4, 11]],
+    // dominanti alterati: pioggia di stelle cadenti
+    ['meteor', '7b9b5', [0, 4, 6, 10, 1]], ['meteor', '7#5b9', [0, 4, 8, 10, 1]], ['meteor', '7#9b5', [0, 4, 6, 10, 3]], ['meteor', '7#5#9', [0, 4, 8, 10, 3]],
+    ['meteor', '9b5', [0, 4, 6, 10, 2]], ['meteor', '7b5', [0, 4, 6, 10]], ['meteor', '7#5', [0, 4, 8, 10]], ['meteor', '7b5', [0, 6, 10]],
+    // 11, 13 e 9sus4: via lattea
+    ['galaxy', '13', [0, 4, 7, 10, 9]], ['galaxy', '11', [0, 4, 7, 10, 5]], ['galaxy', 'm11', [0, 3, 7, 10, 5]], ['galaxy', '9sus4', [0, 5, 7, 10, 2]],
+    // frigio: deserto
+    ['desert', 'sus4(b9)', [0, 1, 5, 7]],
+    // varianti degli accordi che hanno già un effetto
+    ['search', 'm(maj9)', [0, 3, 7, 11, 2]], ['planet', 'maj9#11', [0, 4, 11, 2, 6]], ['leaves', 'm6/9', [0, 3, 7, 9, 2]],
+    ['spiral', 'maj7#5', [0, 4, 8, 11]], ['storm', 'dim(maj7)', [0, 3, 6, 11]], ['storm', 'dim(add9)', [0, 3, 6, 2]],
+    ['mount', '7sus2', [0, 2, 7, 10]], ['mount', 'maj7sus2', [0, 2, 7, 11]], ['aur', 'maj7sus4', [0, 5, 7, 11]],
+    ['fly', '9', [0, 4, 10, 2]], ['rainbow', '6/9', [0, 4, 9, 2]],
+    // accordi "da pianista" senza quinta o senza terza: stesso effetto dell'accordo completo
+    ['rain', 'm7', [0, 3, 10]], ['star', '7', [0, 4, 10]], ['star', '7', [0, 7, 10]], ['dusk', 'maj7', [0, 7, 11]],
+    ['fly', 'add9', [0, 2, 4]], ['moon', 'm(add9)', [0, 2, 3]], ['search', 'm(maj7)', [0, 3, 11]],
     ['storm', 'dim', [0, 3, 6]], ['spiral', 'aug', [0, 4, 8]], ['sun', ' major', [0, 4, 7]], ['moon', ' minor', [0, 3, 7]],
     ['mount', 'sus2', [0, 2, 7]], ['aur', 'sus4', [0, 5, 7]], ['stars', ' quartal', [0, 5, 10]]
   ];
@@ -959,11 +977,15 @@
         clearMoods(); label(CHORD_NAMES[root] + '5', 'power'); return;
       }
       if (iv === 6) { setMood('eyes', 'tritone'); return; }               // tritono: occhi rossi
-      clearMoods(); return;
+      const nm = { 1: 'minor 2nd', 2: 'major 2nd', 3: 'minor 3rd', 4: 'major 3rd', 8: 'minor 6th', 9: 'major 6th', 10: 'minor 7th', 11: 'major 7th' };
+      const low = notes[0] % 12, other = pcs.find(p => p !== low), ivUp = (other - low + 12) % 12;
+      if ([3, 4, 8, 9].includes(ivUp)) { setMood('twins', nm[ivUp]); return; }   // terze e seste: stelle gemelle
+      if (now - lastCrack > 600) { lastCrack = now; crack = { pts: null, life: 1 }; }   // seconde e settime: una crepa
+      clearMoods(); label(nm[ivUp], 'crack'); return;
     }
     if (pcs.length < 3) { clearMoods(); return; }
     const best = identifyChord(pcs, notes[0] % 12);
-    const isCluster = pcs.some(x => pcs.includes((x + 1) % 12) && pcs.includes((x + 2) % 12));
+    const isCluster = pcs.some(x => pcs.includes((x + 1) % 12));     // dissonanza: almeno due note a un semitono
     const res = best && (best.covers || !isCluster) ? [best.kind, CHORD_NAMES[best.root] + best.suffix, best.root] : null;
     if (res && (!release || res[0] === mood.kind)) {
       setMood(res[0], release ? mood.chord : res[1]);
@@ -1035,7 +1057,7 @@
     const C = bgCols, R = bgRows, aspect = bgFs / bgCw;      // le celle sono più alte che larghe
     bgChars.fill(' '); bgColor.fill(0);
     const nowS = performance.now() / 1000, dtS = Math.min(.25, Math.max(.001, nowS - (drawBg.lastT ?? nowS - .033))); drawBg.lastT = nowS;   // anche con "riduci movimento"
-    const focus = Math.min(1, Math.max(...MOODS.map(k => mood[k])) * 1.15);
+    const focus = Math.min(1, Math.max(...MOODS.map(k => k === 'twins' ? mood[k] * .3 : mood[k])) * 1.15);
     document.body.style.setProperty('--focus', focus.toFixed(3));
     const keep = (x, y) => dither[((y % R + R) % R) * C + ((x % C + C) % C)] >= focus * .97;   // dissolve cella per cella
     const put = (x, y, ch, col) => { if (x < 0 || y < 0 || x >= C || y >= R) return; const k = y * C + x; bgChars[k] = ch; bgColor[k] = CI[col]; };
@@ -1063,7 +1085,7 @@
       }
     }
     // sfere ombreggiate
-    const astro = Math.max(mood.sun, mood.moon, mood.night, mood.storm, mood.spiral * .6, mood.eclipse, mood.planet, mood.eyes, mood.dusk * .0);
+    const astro = Math.max(mood.sun, mood.moon, mood.night, mood.storm, mood.spiral * .6, mood.eclipse, mood.planet, mood.eyes, mood.desert, mood.twins);
     orbs.forEach((o, i) => {
       const cx = (o.x + Math.sin(t * .3 * o.s + i) * .01) * C, cy = (o.y + Math.cos(t * .4 * o.s + i * 2) * .02) * R;
       const rr = o.r * Math.min(C, R * aspect);
@@ -1468,6 +1490,65 @@
         put(x, y, Math.sin(t * 3 + i) > 0 ? '@' : '*', 'gold'); put(x - 1, y, '<', 'gold'); put(x + 1, y, '>', 'gold');
       });
     }
+    // dominanti alterati: pioggia di stelle cadenti (al massimo 6 insieme, 3 al telefono)
+    if (mood.meteor > .3 && !reduce && meteors.length < (mob ? 3 : 6) && Math.random() < .25)
+      meteors.push({ x: C * (.3 + Math.random() * .75), y: (mob ? skyTop : 0) + Math.random() * 3, vx: -(mob ? 1 : 1.8) - Math.random(), vy: (mob ? .5 : .7) + Math.random() * .3 });
+    for (let i = meteors.length - 1; i >= 0; i--) {
+      const f = meteors[i]; f.x += f.vx; f.y += f.vy;
+      put(Math.round(f.x), Math.round(f.y), '*', 'white');
+      for (let k = 1; k < 12; k++) put(Math.round(f.x - f.vx * k * .55), Math.round(f.y - f.vy * k * .55), k < 3 ? '+' : k < 7 ? '-' : '.', k < 4 ? 'gold' : 'white');
+      if (f.y > (mob ? skyBot : R * .6) || f.x < -15) meteors.splice(i, 1);
+    }
+    // 11, 13, 9sus4: via lattea che attraversa il cielo e gira lentamente
+    if (mood.galaxy > .02) {
+      const v = mood.galaxy, NS = mob ? 140 : 320, y0 = mob ? skyTop : R * .05, hh = mob ? skyH : R * .5;
+      for (let i = 0; i < NS; i++) {
+        const u = (H(i, 1) + t * .006) % 1, spread = (H(i, 2) + H(i, 3) + H(i, 4) - 1.5) * (mob ? 4 : 7);
+        const x = Math.round(u * C), y = Math.round(y0 + hh * (.85 - .7 * u) + spread);
+        if (!fadeIn(x, y, v * 1.3)) continue;
+        const tw = Math.sin(t * 2 + i) * .5 + .5, core = Math.abs(spread) < 1.5;
+        put(x, y, core ? (tw > .6 ? '*' : '+') : (tw > .7 ? '+' : '.'), core ? 'white' : ['sky', 'petal', 'white'][i % 3]);
+      }
+    }
+    // sus4(b9), il suono frigio: deserto con dune, sole caldo e miraggio
+    if (mood.desert > .02) {
+      const v = Math.min(1, mood.desert * 1.2), hz2 = mob ? skyBot : R * .62;
+      for (let x = 0; x < C; x++) {
+        const dh = (Math.sin(x * .045 + 1) * .5 + .5) * (mob ? skyH * .35 : R * .14) + (Math.sin(x * .11) * .5 + .5) * 2;
+        const top = Math.round(hz2 - dh * v);
+        put(x, top, Math.sin(x * .045 + 1.2) > Math.sin(x * .045 + 1) ? '/' : '\\', 'gold');
+        for (let y = top + 1; y <= hz2; y++) if (fadeIn(x, y, v * .55)) put(x, y, (x + y) % 3 ? '.' : ':', 'petal');
+      }
+      const sr = skyR * .9;
+      for (let y = Math.floor(skyY - sr); y <= skyY + sr; y++) for (let x = Math.floor(skyX - sr * aspect); x <= skyX + sr * aspect; x++) {
+        const dx = (x - skyX) / (sr * aspect), dy = (y - skyY) / sr;
+        if (dx * dx + dy * dy <= 1 && fadeIn(x, y, v * 1.4)) put(x, y, dx * dx + dy * dy < .5 ? '@' : 'o', 'gold');
+      }
+      for (let y = Math.round(hz2) + 1; y < Math.round(hz2) + (mob ? 3 : 5); y++) {        // miraggio che tremola sopra la sabbia
+        const off = Math.round(Math.sin(t * 6 + y * 2) * 2);
+        for (let x = 0; x < C; x += 3) if (fadeIn(x, y, v * .5)) put(x + off, y, '=', 'gold');
+      }
+    }
+    // terze e seste: due stelle gemelle che girano una intorno all'altra
+    if (mood.twins > .03) {
+      const rr = skyR * 1.1, a2 = t * 1.6;
+      [0, Math.PI].forEach((o, i) => {
+        for (let k = 0; k < 22; k++) {
+          const aa = a2 + o - k * .07, x = Math.round(skyX + Math.cos(aa) * rr * aspect), y = Math.round(skyY + Math.sin(aa) * rr * .6);
+          if (!fadeIn(x, y, mood.twins * (1 - k / 22) * 1.6)) continue;
+          if (k === 0) { put(x - 1, y, '<', i ? 'gold' : 'white'); put(x, y, '@', i ? 'gold' : 'white'); put(x + 1, y, '>', i ? 'gold' : 'white'); put(x, y - 1, "'", i ? 'gold' : 'white'); put(x, y + 1, '.', i ? 'gold' : 'white'); }
+          else put(x, y, k < 6 ? '*' : k < 14 ? '+' : '.', i ? 'gold' : 'white');
+        }
+      });
+    }
+    // seconde e settime: una crepa che attraversa lo schermo e si richiude
+    if (crack) {
+      if (!crack.pts) { const pts = []; let x = Math.random() < .5 ? 0 : C - 1, y = Math.round((mob ? skyTop : R * .1) + Math.random() * (mob ? skyH : R * .5)); const dir = x ? -1 : 1;
+        while (x >= 0 && x < C) { pts.push([x, y]); x += dir * (1 + Math.round(Math.random() * 2)); y += Math.round(Math.random() * 2 - 1); } crack.pts = pts; }
+      const show = Math.floor(crack.pts.length * Math.min(1, (1 - crack.life) * 3 + .2)), fadeOut = crack.life < .35;
+      crack.pts.slice(0, show).forEach(([x, y], i) => { if (!fadeOut || i % Math.max(1, Math.round(crack.life * 10)) === 0) { const nx = crack.pts[i + 1]; const ch = nx && nx[1] < y ? '/' : nx && nx[1] > y ? '\\' : '='; put(x, y, ch, 'white'); put(x + 1, y, ch === '=' ? '-' : ch, 'white'); if (i % 7 === 3) put(x, y + 1, '\\', 'white'); } });
+      crack.life -= dtS * 1.1; if (crack.life <= 0) crack = null;
+    }
     // II-V-I: fuochi d'artificio
     for (let i = rockets.length - 1; i >= 0; i--) {
       const rk = rockets[i]; rk.y += rk.vy; put(Math.round(rk.x), Math.round(rk.y), '|', 'gold'); put(Math.round(rk.x), Math.round(rk.y) + 1, '.', 'gold');
@@ -1501,7 +1582,7 @@
       if (mood.chordLife > .05) for (let i = 0; i < label.length; i++) {
         if (label[i] === ' ') continue;
         const rev = Math.abs(i - label.length / 2) / (label.length / 2);          // si compone dal centro verso i lati
-        if (rev <= mood.labelIn * 1.2 && dither[(y * C + x0 + i) % dither.length] < mood.chordLife * 1.3) put(x0 + i, y, label[i], { sun: 'gold', moon: 'sky', mount: 'white', aur: 'mint', star: 'gold', dusk: 'gold', rain: 'sky', storm: 'white', spiral: 'petal', fly: 'gold', power: 'rose', lamp: 'gold', search: 'white', rainbow: 'gold', leaves: 'gold', wind: 'white', bubbles: 'sky', city: 'gold', fire: 'red', eclipse: 'white', planet: 'gold', eyes: 'red', stars: 'sky', echo: 'sky', glitch: 'red' }[mood.kind] || 'white');
+        if (rev <= mood.labelIn * 1.2 && dither[(y * C + x0 + i) % dither.length] < mood.chordLife * 1.3) put(x0 + i, y, label[i], { sun: 'gold', moon: 'sky', mount: 'white', aur: 'mint', star: 'gold', dusk: 'gold', rain: 'sky', storm: 'white', spiral: 'petal', fly: 'gold', power: 'rose', lamp: 'gold', search: 'white', rainbow: 'gold', leaves: 'gold', wind: 'white', bubbles: 'sky', city: 'gold', fire: 'red', eclipse: 'white', planet: 'gold', eyes: 'red', stars: 'sky', echo: 'sky', glitch: 'red', meteor: 'gold', galaxy: 'sky', desert: 'gold', twins: 'white', crack: 'white' }[mood.kind] || 'white');
       }
     }
     // uccelli e comete
